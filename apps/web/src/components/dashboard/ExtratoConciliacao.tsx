@@ -164,6 +164,12 @@ export function ExtratoConciliacao({ range }: { range: DateRange }): JSX.Element
                       ) : (
                         <div className="text-[11px] text-slate-400">Operador não identificado</div>
                       )}
+                      {/* 02/12: venda lancada como TEF num caixa que estava sem passar TEF (pinpad parado) */}
+                      {p.quem?.semTefDesde ? (
+                        <div className="text-[11px] text-amber-700">
+                          Terminal sem TEF: este caixa não passava TEF desde {formatBrDate(p.quem.semTefDesde)} — venda lançada como TEF, provavelmente recebida na maquininha.
+                        </div>
+                      ) : null}
                     </div>
                     <div className="text-right shrink-0">
                       <div className={`text-sm font-semibold ${p.estado === 'so_no_extrato' ? 'text-red-700' : 'text-amber-700'}`}>{formatBRL(p.valor)}</div>
