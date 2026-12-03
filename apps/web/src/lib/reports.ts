@@ -312,6 +312,7 @@ export type EstadoConciliacao = 'conciliado' | 'so_no_extrato' | 'so_no_sistema'
 export interface QuemLancou {
   operador: string | null; vendedor: string | null; caixa: string | null;
   venda: string | null; hora: number | null; provavel: boolean;
+  semTefDesde?: string | null; // 02/12: dia do ultimo TEF do caixa — terminal estava sem TEF
 }
 export interface ItemConciliado {
   estado: EstadoConciliacao; data: string; valor: number;

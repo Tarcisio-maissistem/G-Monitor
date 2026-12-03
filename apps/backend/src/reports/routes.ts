@@ -1951,7 +1951,12 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       ...resultado,
       // so os problemas — a lista inteira pode ter milhares de linhas
       // 24/09: cada problema diz QUEM lancou (operador da venda; na maquininha, o provavel do caixa/hora)
-      problemas: await anexarQuemLancou(prisma, tenantId, resultado.itens.filter((i) => i.estado !== 'conciliado').slice(0, 200)),
+      // 02/12: os conciliados ensinam qual caixa e cada PDV; venda TEF em caixa sem TEF ganha observacao
+      problemas: await anexarQuemLancou(
+        prisma, tenantId,
+        resultado.itens.filter((i) => i.estado !== 'conciliado').slice(0, 200),
+        resultado.itens.filter((i) => i.estado === 'conciliado'),
+      ),
       estornosSistema: {
         qtd: estornos.length,
         valor: estornos.reduce((a, p) => a + Number(p.value), 0),
