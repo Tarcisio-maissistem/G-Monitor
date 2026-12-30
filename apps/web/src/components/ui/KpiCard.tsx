@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Guilloche } from '../Guilloche';
+import { Info } from 'lucide-react';
 
 export type KpiTone = 'default' | 'blue' | 'emerald' | 'red' | 'amber' | 'slate';
 
@@ -50,9 +51,9 @@ function InfoHint({ text }: { text: string }): JSX.Element {
         aria-expanded={open}
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen((v) => !v); }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((v) => !v); } }}
-        className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-blue-600 hover:border-blue-400 text-[10px] leading-none font-serif italic flex items-center justify-center cursor-help select-none"
+        className="text-slate-400 hover:text-blue-600 flex items-center justify-center cursor-help select-none"
       >
-        i
+        <Info size={15} aria-hidden />
       </span>
       {open && (
         <span
@@ -76,13 +77,13 @@ export function KpiCard({ label, value, tone = 'default', sub, highlight, compac
     <Tag
       onClick={onClick}
       className={`gm-kpi relative bg-white rounded-lg shadow text-left min-w-0 ${compact ? 'p-3' : 'p-3 sm:p-4'} ${
-        highlight ? 'border border-blue-200 ring-1 ring-blue-100' : ''
+        highlight ? 'gm-kpi-destaque col-span-2 sm:col-span-1 border border-blue-200 ring-1 ring-blue-100' : ''
       } ${onClick ? 'hover:shadow-md transition cursor-pointer' : ''} ${className}`}
     >
       {/* v0.2.0: roseta de guilhoche so no indicador principal — e o "valor de face" da tela */}
       {highlight && (
         <span aria-hidden className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none">
-          <Guilloche className="gm-guilloche absolute -right-8 -top-10 w-40 h-40" />
+          <Guilloche className="gm-guilloche absolute -right-10 -top-12 w-44 h-44" />
         </span>
       )}
       <div className="relative flex items-start justify-between gap-1.5">
@@ -92,7 +93,7 @@ export function KpiCard({ label, value, tone = 'default', sub, highlight, compac
           {info && <InfoHint text={info} />}
         </div>
       </div>
-      <div className={`gm-valor relative font-bold mt-1 break-words ${compact ? 'text-lg' : 'text-xl sm:text-2xl'} ${highlight ? 'text-blue-700' : TONE[tone]}`}>
+      <div className={`gm-valor relative font-bold mt-1 break-words ${compact ? 'text-lg' : highlight ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} ${highlight ? 'text-blue-700' : TONE[tone]}`}>
         {value}
       </div>
       {sub && <div className="relative text-xs text-slate-500 mt-0.5 truncate">{sub}</div>}

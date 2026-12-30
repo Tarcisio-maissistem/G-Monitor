@@ -158,7 +158,7 @@ export function DashboardPage(): JSX.Element {
       {t && (
         <KpiRow cols={2}>
           <KpiCard
-            label="Hoje × ontem" info="Vendido hoje comparado com o dia de ontem. A porcentagem já vem calculada: ▲ vendeu mais, ▼ vendeu menos. Não depende do filtro de datas."
+            label="Hoje × ontem" info="Vendido hoje comparado com o dia de ontem. A porcentagem já vem calculada: com + vendeu mais, com − vendeu menos. Não depende do filtro de datas."
             value={v('sales', formatCompactBRL(t.hojeOntem.hoje.total))}
             tone={falta('sales') || t.hojeOntem.variacaoPct == null ? 'default' : t.hojeOntem.variacaoPct >= 0 ? 'emerald' : 'red'}
             compact
@@ -166,7 +166,7 @@ export function DashboardPage(): JSX.Element {
               falta('sales') ? SEM_DADO_SUB
                 : t.hojeOntem.variacaoPct == null
                 ? `${formatInt(t.hojeOntem.hoje.count)} vendas hoje · ontem sem venda`
-                : `${t.hojeOntem.variacaoPct >= 0 ? '▲' : '▼'} ${Math.abs(t.hojeOntem.variacaoPct).toFixed(1)}% vs ontem (${formatBRL(t.hojeOntem.ontem.total)})`
+                : `${t.hojeOntem.variacaoPct >= 0 ? '+' : '−'}${Math.abs(t.hojeOntem.variacaoPct).toFixed(1)}% vs ontem (${formatBRL(t.hojeOntem.ontem.total)})`
             }
           />
           <KpiCard

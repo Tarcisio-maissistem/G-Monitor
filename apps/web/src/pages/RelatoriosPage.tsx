@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChartColumn, Scale, Trophy } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
+import { Banknote, CalendarDays, ChartColumn, Scale, TrendingDown, TrendingUp, Trophy } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
@@ -194,7 +194,7 @@ function CmpCard({ label, current, previous, growth }: { label: string; current:
       <div className="text-2xl font-bold mt-1">{current}</div>
       <div className="text-xs text-slate-500 mt-1">Anterior: {previous}</div>
       <div className={`text-sm font-medium mt-2 ${color}`}>
-        {up ? '▲' : growth < 0 ? '▼' : '−'} {growth >= 0 ? '+' : ''}
+        {up ? <TrendingUp size={12} className="inline -mt-0.5" aria-label="subiu" /> : growth < 0 ? <TrendingDown size={12} className="inline -mt-0.5" aria-label="caiu" /> : '−'} {growth >= 0 ? '+' : ''}
         {growth.toFixed(1)}%
       </div>
     </div>

@@ -18,6 +18,7 @@ import { formatBRL } from '../lib/masks';
 
 const tema = new URLSearchParams(location.search).get('tema') === 'claro' ? 'light' : 'dark';
 document.documentElement.setAttribute('data-theme', tema);
+try { localStorage.setItem('gm-theme', tema); } catch { /* sem storage */ } // os graficos leem o tema daqui
 
 const dias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const medias = [9800, 21400, 23900, 25100, 27800, 38600, 44200];

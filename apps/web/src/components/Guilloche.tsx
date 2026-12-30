@@ -59,13 +59,24 @@ export function Guilloche({ variante = 'roseta', className = '' }: { variante?: 
 // Filtro de relevo (bisel) usado pelas barras e fatias dos graficos via CSS (styles.css:
 // filter: url(#gm-relevo)). So iluminacao especular — sem feImage/feTile, que o Safari do
 // iPhone trata mal. Renderizado uma vez no AppShell.
+// [id, cor da tinta] — azul = total, verde = entrada, vermelho = saida, cinza = periodo anterior
+const TINTAS: Array<[string, string]> = [['azul', '#3f7fe0'], ['azul-claro', '#6fa2ee'], ['verde', '#12a877'], ['vermelho', '#e25555'], ['cinza', '#8fa3a8']];
+
 export function RelevoDefs(): JSX.Element {
   return (
     <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>
       <defs>
+        {/* tintas dos graficos: cor cheia + hachura fina de gravura. O CSS troca o fill de fabrica
+            por estas (styles.css). <pattern> funciona em todos os navegadores, inclusive Safari. */}
+        {TINTAS.map(([id, cor]) => (
+          <pattern key={id} id={`gm-tinta-${id}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+            <rect width="5" height="5" fill={cor} />
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#000" strokeOpacity="0.26" strokeWidth="1.6" />
+          </pattern>
+        ))}
         <filter id="gm-relevo" x="-4%" y="-4%" width="108%" height="108%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b" />
-          <feSpecularLighting in="b" surfaceScale="3" specularConstant="0.5" specularExponent="16" lightingColor="#ffffff" result="luz">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b" />
+          <feSpecularLighting in="b" surfaceScale="5" specularConstant="1" specularExponent="40" lightingColor="#ffffff" result="luz">
             <feDistantLight azimuth="235" elevation="52" />
           </feSpecularLighting>
           <feComposite in="luz" in2="SourceAlpha" operator="in" result="luzDentro" />

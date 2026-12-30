@@ -28,12 +28,12 @@
   --gm-linha: rgba(124, 196, 190, .07);   /* trama do fundo */
   --gm-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.45), 0 14px 24px -16px rgba(0,0,0,.85);
   --gm-sombra-alta: inset 0 1px 0 rgba(255,255,255,.10), 0 2px 0 rgba(0,0,0,.45), 0 22px 30px -16px rgba(0,0,0,.9);
-  --gm-gravura: 0 1px 0 rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.10);
+  --gm-gravura: 0 1px 0 rgba(0,0,0,.8), 0 2px 3px rgba(0,0,0,.5), 0 -1px 0 rgba(255,255,255,.18);
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --gm-fundo: #e4e9d6; --gm-cartao: #f6f8ec; --gm-cartao-luz: #fcfdf5; --gm-sub: #ecf0df; --gm-realce: #dde4cb;
-  --gm-borda: #c5cfb0; --gm-texto: #10302d; --gm-texto-2: #2b4a45; --gm-texto-3: #4f6a63; --gm-texto-4: #5f7870;
+  --gm-fundo: #d9e6d9; --gm-cartao: #f1f8f0; --gm-cartao-luz: #fafdf9; --gm-sub: #e4efe3; --gm-realce: #d3e2d2;
+  --gm-borda: #b7ccb7; --gm-texto: #10302d; --gm-texto-2: #2b4a45; --gm-texto-3: #4a665f; --gm-texto-4: #57726a;
   --gm-linha: rgba(16, 78, 70, .08);
   --gm-sombra: inset 0 1px 0 #ffffff, 0 1px 0 rgba(16,48,45,.14), 0 14px 22px -16px rgba(16,48,45,.45);
   --gm-sombra-alta: inset 0 1px 0 #ffffff, 0 2px 0 rgba(16,48,45,.16), 0 22px 28px -16px rgba(16,48,45,.5);
@@ -86,7 +86,7 @@ body { font-family: var(--gm-fonte); background-color: var(--gm-fundo); color: v
 :root[data-theme='dark'] .text-slate-300 { color: #b5c9c5 !important; }
 
 /* numeros e titulos: Clarendon com relevo de gravura (luz em cima, sombra embaixo) */
-.gm-valor, .gm-titulo, h2.font-bold, h1.font-bold,
+.gm-valor, .gm-titulo, h2.font-bold, h1.font-bold, h3.font-semibold, h3.font-bold,
 .text-2xl.font-bold, .text-3xl.font-bold, .text-xl.font-bold, .text-2xl.font-semibold, .text-3xl.font-semibold {
   font-family: var(--gm-fonte-valor);
   font-variant-numeric: lining-nums; /* sem tabular: o zero tabular da Besley sai fino */
@@ -95,7 +95,11 @@ body { font-family: var(--gm-fonte); background-color: var(--gm-fundo); color: v
 }
 h2, h3 { text-wrap: balance; }
 /* celular: valor de 7 digitos cabe em uma linha no cartao de meia largura */
-@media (max-width: 639px) { .gm-kpi .gm-valor.text-xl { font-size: 1rem; line-height: 1.5rem; letter-spacing: -0.025em; } }
+@media (max-width: 639px) {
+  .gm-kpi .gm-valor.text-xl, .gm-kpi .gm-valor.text-lg { font-size: 1rem; line-height: 1.5rem; letter-spacing: -0.025em; }
+  /* principal ocupa a linha toda; se sobrar um cartao sozinho no fim, ele tambem */
+  .gm-kpi-destaque:first-child ~ .gm-kpi:last-child:nth-child(even) { grid-column: span 2; }
+}
 table, .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
 
 /* guilhoche: cor de tinta de destaque, bem discreta */
@@ -151,6 +155,11 @@ table, .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
 :root[data-theme='dark'] .text-sky-900 { color: #a5dcf7 !important; }
 :root[data-theme='dark'] .text-purple-700, :root[data-theme='dark'] .text-purple-800, :root[data-theme='dark'] .text-purple-900 { color: #d4b4fb !important; }
 
+/* claro: alerta em ocre-amarelo, longe do laranja de acao */
+:root[data-theme='light'] .text-amber-700, :root[data-theme='light'] .text-amber-800, :root[data-theme='light'] .text-amber-900, :root[data-theme='light'] .text-amber-600 { color: #7d5a00 !important; }
+:root[data-theme='light'] .bg-amber-50 { background-color: #f6edc4 !important; }
+:root[data-theme='light'] .bg-amber-100 { background-color: #f0e2a4 !important; }
+
 /* ---- menu lateral e barra superior (escuros nos dois temas) ---- */
 .bg-slate-900 { background-color: var(--gm-menu) !important; }
 .bg-slate-800, .hover\:bg-slate-800:hover { background-color: var(--gm-menu-2) !important; }
@@ -161,11 +170,19 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
   box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 0 rgba(0,0,0,.5), 0 8px 14px -10px rgba(0,0,0,.9);
 }
 .gm-nav-ativo svg { color: var(--gm-laranja-claro); }
+/* dentro do menu e da barra superior valem SEMPRE as tintas do tema escuro (senao o tema claro
+   vazava: seletor de empresa creme e texto de rodape sem contraste) */
+:root[data-theme] aside.bg-slate-900, :root[data-theme] header.bg-slate-900 {
+  color-scheme: dark;
+  --gm-cartao: #0e2a31; --gm-cartao-luz: #133641; --gm-sub: #0a2228; --gm-realce: #17404b; --gm-borda: #21505b;
+  --gm-texto: #ecf4ef; --gm-texto-2: #c9dad5; --gm-texto-3: #9db6b2; --gm-texto-4: #93aba8;
+  --gm-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.45), 0 14px 24px -16px rgba(0,0,0,.85);
+}
 
 /* ---- marca e acao = laranja Gdoor (graficos usam cor inline: nao mudam) ---- */
 .bg-blue-600 {
   background-color: var(--gm-laranja-botao) !important;
-  background-image: linear-gradient(180deg, #d95c10, #b8460a);
+  background-image: linear-gradient(180deg, #c8500a, #a83f06); /* branco por cima: 4.9:1 no topo */
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 0 rgba(0,0,0,.35), 0 8px 14px -8px rgba(168,63,6,.7);
   transition: transform .15s cubic-bezier(.16,1,.3,1), filter .15s;
 }
@@ -191,6 +208,12 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
 
 /* ---- graficos (Recharts): barras e fatias com bisel; eixos e balao no tema ---- */
 .recharts-bar-rectangle path, .recharts-pie-sector path { filter: url(#gm-relevo); }
+/* cores de fabrica das barras viram tinta com hachura (padroes em components/Guilloche.tsx) */
+.recharts-bar-rectangle path[fill='#3b82f6'] { fill: url(#gm-tinta-azul); }
+.recharts-bar-rectangle path[fill='#93c5fd'] { fill: url(#gm-tinta-azul-claro); }
+.recharts-bar-rectangle path[fill='#10b981'] { fill: url(#gm-tinta-verde); }
+.recharts-bar-rectangle path[fill='#ef4444'] { fill: url(#gm-tinta-vermelho); }
+.recharts-bar-rectangle path[fill='#cbd5e1'] { fill: url(#gm-tinta-cinza); }
 .recharts-cartesian-axis-tick text, .recharts-legend-item-text, .recharts-pie-label-text { fill: var(--gm-texto-3) !important; color: var(--gm-texto-3) !important; }
 .recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--gm-borda) !important; }
 .recharts-cartesian-grid line { stroke: var(--gm-borda) !important; stroke-opacity: .6; }
