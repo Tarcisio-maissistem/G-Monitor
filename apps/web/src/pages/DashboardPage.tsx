@@ -14,6 +14,7 @@ import { AgentStatus } from '../components/dashboard/AgentStatus';
 import { MetaSection } from '../components/dashboard/MetaSection';
 import { RevenueYoYChart } from '../components/dashboard/RevenueYoYChart';
 import { PaymentMethodsChart } from '../components/dashboard/PaymentMethodsChart';
+import { DocumentosComparativo } from '../components/dashboard/DocumentosComparativo';
 import { PeakHoursChart } from '../components/dashboard/PeakHoursChart';
 import { SellerRanking } from '../components/dashboard/SellerRanking';
 import { FinancialPosition } from '../components/dashboard/FinancialPosition';
@@ -223,14 +224,17 @@ export function DashboardPage(): JSX.Element {
       {/* Entradas × Saídas do período (pedido do dono 26/08) */}
       {falta('payments') ? <SemDadoBox titulo="Entradas × Saídas do período" tabela="pagamentos" /> : <EntradasSaidasChart from={from} to={to} />}
 
+      {/* v0.2.2: Formas de Pagamento e o comparativo NFC-e x NF-e x PV lado a lado (pedido do dono 30/12);
+          no celular e em tela media ficam um embaixo do outro. */}
+      <div className={`grid grid-cols-1 gap-6 ${t?.documentos && !falta('sales') ? 'lg:grid-cols-2' : ''}`}>
       {falta('payments') ? <SemDadoBox titulo="Formas de Pagamento" tabela="pagamentos" /> : (<>
       {/* Formas de pagamento: lista colorida por forma + pizza (agregado por forma canônica,
           cada barra com sua cor — pedido do dono 26/08). */}
-      <section className="bg-white rounded-xl shadow-sm border p-5">
+      <section className="bg-white rounded-xl shadow-sm border p-5 min-w-0">
         <h3 className="font-semibold text-slate-700 mb-4">Formas de Pagamento</h3>
         <QueryState query={payments} empty={payments.data && payments.data.data.byKind.length === 0 ? `Nenhum pagamento em ${mesLabel}.` : undefined}>
           {payments.data && payments.data.data.byKind.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-4 items-center">
+            <div className={`grid sm:grid-cols-2 gap-4 items-center ${t?.documentos ? 'lg:grid-cols-1 xl:grid-cols-2' : ''}`}>
               <div className="space-y-2">
                 {payments.data.data.byKind.map((r) => {
                   const st = payStyle(r.kind);
@@ -256,6 +260,8 @@ export function DashboardPage(): JSX.Element {
         </QueryState>
       </section>
       </>)}
+      {t?.documentos && !falta('sales') && <DocumentosComparativo docs={t.documentos} />}
+      </div>
 
       {falta('saleItems') ? <SemDadoBox titulo="Curva ABC — Top 20 Produtos" tabela="itens de venda" /> : (<>
       {/* Curva ABC */}

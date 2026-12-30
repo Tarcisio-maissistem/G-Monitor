@@ -39,6 +39,8 @@ export function RevenueYoYChart(): JSX.Element {
 
   const totals = r.data?.data.totals;
   const positive = (totals?.growthPct ?? 0) >= 0;
+  // sem base: ano passado zerado ou menor que 5% deste ano (historico ainda nao existia no sistema)
+  const semBase = !!totals && (totals.previous <= 0 || totals.previous < totals.current * 0.05);
 
   return (
     <section className="bg-white rounded-xl shadow-sm border p-5">
@@ -95,8 +97,11 @@ export function RevenueYoYChart(): JSX.Element {
               </div>
               <div className="bg-slate-50 rounded-lg p-3 border">
                 <div className="text-xs uppercase text-slate-500">Variação</div>
-                <div className={`text-lg font-bold mt-1 ${positive ? 'text-emerald-700' : 'text-red-700'}`}>
-                  {positive ? <TrendingUp size={15} className="inline -mt-0.5" aria-label="subiu" /> : <TrendingDown size={15} className="inline -mt-0.5" aria-label="caiu" />} {Math.abs(totals.growthPct).toFixed(1)}%
+                <div className={`text-lg font-bold mt-1 ${semBase ? '' : positive ? 'text-emerald-700' : 'text-red-700'}`}>
+                                    {/* v0.2.2: ano passado quase sem venda (loja nova no sistema) da porcentagem absurda —
+                      mostra 'sem base' em vez de um numero que nao significa nada */}
+                  {semBase ? <span className="text-slate-500 text-sm font-medium">Sem base para comparar</span> : <>
+{positive ? <TrendingUp size={15} className="inline -mt-0.5" aria-label="subiu" /> : <TrendingDown size={15} className="inline -mt-0.5" aria-label="caiu" />} {Math.abs(totals.growthPct).toFixed(1)}%</>}
                 </div>
               </div>
             </div>
