@@ -1,3 +1,4 @@
+import { FileSpreadsheet } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -74,7 +75,7 @@ export function SugestaoComprasPage(): JSX.Element {
           disabled={rows.length === 0}
           className="bg-emerald-600 text-white px-4 py-2 rounded text-sm hover:bg-emerald-700 disabled:opacity-50"
         >
-          📊 Exportar Excel
+          <FileSpreadsheet size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> Exportar Excel
         </button>
       </div>
 

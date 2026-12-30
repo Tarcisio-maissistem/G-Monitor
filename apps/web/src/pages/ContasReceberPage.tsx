@@ -1,3 +1,4 @@
+import { Clipboard } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -87,7 +88,7 @@ export function ContasReceberPage(): JSX.Element {
             className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed h-fit"
             title="Copiar resumo formatado pra colar no WhatsApp"
           >
-            <span>📋</span> Copiar p/ WhatsApp
+            <Clipboard size={14} aria-hidden /> Copiar p/ WhatsApp
           </button>
         </div>
       </div>

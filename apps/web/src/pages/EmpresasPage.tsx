@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -332,7 +333,7 @@ function MetaCell({ tenant }: { tenant: Tenant }): JSX.Element {
     return (
       <button onClick={() => setEditando(true)} className="text-slate-700 hover:text-blue-700 inline-flex items-center gap-1" title="Editar meta mensal">
         {tenant.monthlyGoal > 0 ? tenant.monthlyGoal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : <span className="text-slate-400">definir</span>}
-        <span aria-hidden>✎</span>
+        <Pencil size={13} aria-hidden />
       </button>
     );
   }

@@ -1,3 +1,4 @@
+import { Clipboard } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { copyToClipboard } from '../../lib/clipboard';
 import { useToast } from '../Toast';
@@ -37,7 +38,7 @@ export function CopyWhatsAppButton({ text, disabled, label = 'Copiar p/ WhatsApp
       className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed h-fit whitespace-nowrap ${className}`}
       title="Copiar resumo formatado pra colar no WhatsApp"
     >
-      {busy ? <Spinner className="h-3 w-3" /> : <span>📋</span>}
+      {busy ? <Spinner className="h-3 w-3" /> : <Clipboard size={14} aria-hidden />}
       <span className="hidden sm:inline">{label}</span>
       <span className="sm:hidden">WhatsApp</span>
     </button>

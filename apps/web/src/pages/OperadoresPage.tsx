@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -89,7 +90,7 @@ export function OperadoresPage(): JSX.Element {
             {(Object.keys(TIPO) as TipoOcorrencia[]).map((t) => (
               <FilterChip key={t} active={tipo === t} onClick={() => setTipo(tipo === t ? null : t)}>{TIPO[t].label}</FilterChip>
             ))}
-            {operador && <FilterChip active onClick={() => setOperador(null)}>✕ {operador}</FilterChip>}
+            {operador && <FilterChip active onClick={() => setOperador(null)}><X size={12} className="inline -mt-0.5 shrink-0" aria-hidden /> {operador}</FilterChip>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <span>Desconto vira ocorrência acima de</span>

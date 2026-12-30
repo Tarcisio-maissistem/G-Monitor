@@ -1,3 +1,4 @@
+import { Landmark, TriangleAlert } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -29,7 +30,7 @@ export function BancoDia(): JSX.Element {
   return (
     <section className="bg-white rounded-xl shadow-sm border p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-        <h3 className="font-semibold text-slate-700">🏦 Deve cair no banco</h3>
+        <h3 className="font-semibold text-slate-700"><Landmark size={16} className="inline -mt-0.5 shrink-0" aria-hidden /> Deve cair no banco</h3>
         <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} className="border rounded px-2 py-1 text-sm" />
       </div>
       <p className="text-xs text-slate-500 mb-3">
@@ -64,7 +65,7 @@ export function BancoDia(): JSX.Element {
             <div className="text-sm text-slate-400 py-3">Nenhum depósito previsto para este dia{d.extratoOk ? '' : ' (extrato da maquininha indisponível — só PIX entraria)'}.</div>
           )}
           {!d.extratoOk && d.bancos.length > 0 && (
-            <p className="text-[11px] text-amber-700 mt-2">⚠ Extrato da maquininha indisponível agora — mostrando só o PIX. Cartões entram quando o portal responder.</p>
+            <p className="text-[11px] text-amber-700 mt-2"><TriangleAlert size={12} className="inline -mt-0.5 shrink-0" aria-hidden /> Extrato da maquininha indisponível agora — mostrando só o PIX. Cartões entram quando o portal responder.</p>
           )}
           {d.semRegra.transacoes > 0 && (
             <p className="text-[11px] text-amber-700 mt-2">

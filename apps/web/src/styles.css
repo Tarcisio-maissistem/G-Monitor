@@ -127,6 +127,30 @@ table, .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
 :root[data-theme='dark'] .text-amber-700, :root[data-theme='dark'] .text-amber-800, :root[data-theme='dark'] .text-amber-900 { color: #fbbf24 !important; }
 :root[data-theme='dark'] .text-orange-800 { color: #fb923c !important; }
 
+/* tons -100 e bordas -200/-300 (selos, avisos): no escuro viram veu da propria cor — antes ficavam
+   pastel claro com texto claro por cima (ilegivel). Azul-ceu e roxo entram na mesma regra. */
+:root[data-theme='dark'] .bg-emerald-100 { background-color: rgba(16,185,129,.22) !important; }
+:root[data-theme='dark'] .bg-red-100     { background-color: rgba(239,68,68,.24) !important; }
+:root[data-theme='dark'] .bg-amber-100   { background-color: rgba(245,158,11,.24) !important; }
+:root[data-theme='dark'] .bg-orange-100  { background-color: rgba(249,115,22,.24) !important; }
+:root[data-theme='dark'] .bg-blue-100    { background-color: rgba(59,130,246,.26) !important; }
+:root[data-theme='dark'] .bg-sky-50      { background-color: rgba(56,189,248,.14) !important; }
+:root[data-theme='dark'] .bg-purple-100  { background-color: rgba(168,85,247,.22) !important; }
+:root[data-theme='dark'] .border-emerald-200 { border-color: rgba(16,185,129,.40) !important; }
+:root[data-theme='dark'] .border-red-200, :root[data-theme='dark'] .border-red-300 { border-color: rgba(239,68,68,.45) !important; }
+:root[data-theme='dark'] .border-amber-200, :root[data-theme='dark'] .border-amber-300 { border-color: rgba(245,158,11,.45) !important; }
+:root[data-theme='dark'] .border-orange-200 { border-color: rgba(249,115,22,.45) !important; }
+:root[data-theme='dark'] .border-blue-200 { border-color: rgba(59,130,246,.45) !important; }
+:root[data-theme='dark'] .border-sky-200 { border-color: rgba(56,189,248,.40) !important; }
+:root[data-theme='dark'] .border-purple-200 { border-color: rgba(168,85,247,.40) !important; }
+:root[data-theme='dark'] .text-emerald-900, :root[data-theme='dark'] .text-emerald-600 { color: #6ee7a8 !important; }
+:root[data-theme='dark'] .text-red-900 { color: #fca5a5 !important; }
+:root[data-theme='dark'] .text-blue-900 { color: #a9c9ff !important; }
+:root[data-theme='dark'] .text-amber-600 { color: #fbbf24 !important; }
+:root[data-theme='dark'] .text-orange-700 { color: #fdba74 !important; }
+:root[data-theme='dark'] .text-sky-900 { color: #a5dcf7 !important; }
+:root[data-theme='dark'] .text-purple-700, :root[data-theme='dark'] .text-purple-800, :root[data-theme='dark'] .text-purple-900 { color: #d4b4fb !important; }
+
 /* ---- menu lateral e barra superior (escuros nos dois temas) ---- */
 .bg-slate-900 { background-color: var(--gm-menu) !important; }
 .bg-slate-800, .hover\:bg-slate-800:hover { background-color: var(--gm-menu-2) !important; }
@@ -148,6 +172,7 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
 .bg-blue-600:hover:not(:disabled) { filter: brightness(1.08); }
 .bg-blue-600:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgba(0,0,0,.3); }
 .hover\:bg-blue-700:hover { background-color: var(--gm-laranja-fundo) !important; }
+.border-blue-600 { border-color: var(--gm-laranja-botao) !important; }
 /* barras de progresso (ranking, formas de pagamento): tinta com hachura de gravura e brilho no topo */
 .bg-blue-500 {
   background-color: #f08020 !important;

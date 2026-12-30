@@ -43,7 +43,7 @@ export function Inadimplencia({ storeId }: { storeId?: string }): JSX.Element {
         {d && <div className="text-right shrink-0"><div className="text-lg font-bold text-red-700">{formatCompactBRL(d.total.valor)}</div><div className="text-[11px] text-slate-500">{formatInt(d.total.titulos)} títulos vencidos</div></div>}
       </div>
 
-      <QueryState query={q} empty={d && d.total.titulos === 0 ? 'Nenhuma conta vencida em aberto. 🎉' : undefined}>
+      <QueryState query={q} empty={d && d.total.titulos === 0 ? 'Nenhuma conta vencida em aberto.' : undefined}>
         {/* faixas de tempo */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
           {(d?.faixas ?? []).map((f) => (

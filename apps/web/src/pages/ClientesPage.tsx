@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -132,14 +133,14 @@ export function ClientesPage(): JSX.Element {
                 disabled={page === 1}
                 className="px-2 py-1 border rounded text-xs disabled:opacity-50 hover:bg-slate-50"
               >
-                ⏮
+                <ChevronsLeft size={14} aria-label="Primeira página" />
               </button>
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
                 className="px-2 py-1 border rounded text-xs disabled:opacity-50 hover:bg-slate-50"
               >
-                ←
+                <ChevronLeft size={14} aria-label="Página anterior" />
               </button>
               <span className="text-slate-600">
                 {page} / {customers.data.pagination.totalPages}
@@ -149,14 +150,14 @@ export function ClientesPage(): JSX.Element {
                 disabled={page >= customers.data.pagination.totalPages}
                 className="px-2 py-1 border rounded text-xs disabled:opacity-50 hover:bg-slate-50"
               >
-                →
+                <ChevronRight size={14} aria-label="Próxima página" />
               </button>
               <button
                 onClick={() => setPage(customers.data!.pagination.totalPages)}
                 disabled={page >= customers.data.pagination.totalPages}
                 className="px-2 py-1 border rounded text-xs disabled:opacity-50 hover:bg-slate-50"
               >
-                ⏭
+                <ChevronsRight size={14} aria-label="Última página" />
               </button>
             </div>
           </div>
