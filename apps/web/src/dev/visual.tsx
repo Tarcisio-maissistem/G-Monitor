@@ -54,6 +54,18 @@ function Prova(): JSX.Element {
           <KpiCard label="Contas pagas" value={formatBRL(402118.75)} tone="red" sub="61 contas" />
           <KpiCard label="A receber vencido" value={formatBRL(38240.1)} tone="amber" sub="17 clientes" />
         </KpiRow>
+        {/* v0.2.1: documentos por tipo + valores grandes de proposito (prova de que nada sai do cartao) */}
+        <KpiRow cols={3}>
+          <KpiCard label="NFC-e" value={formatBRL(282682.36)} sub="1.975 cupons" compact />
+          <KpiCard label="NF-e" value={formatBRL(108469.47)} sub="34 notas · 31 cópias" compact />
+          <KpiCard label="Pré-vendas (PV)" value={formatBRL(1075689.72)} sub="8.702 pré-vendas" compact />
+        </KpiRow>
+        <KpiRow cols={4}>
+          <KpiCard label="Valor muito grande" value={formatBRL(12345678.9)} tone="emerald" />
+          <KpiCard label="Outro grande" value={formatBRL(98765432.1)} tone="red" />
+          <KpiCard label="Compacto grande" value={formatBRL(12345678.9)} compact />
+          <KpiCard label="Negativo" value={formatBRL(-1234567.89)} tone="red" compact />
+        </KpiRow>
         <KpiRow cols={5}>
           <KpiCard label="Ticket médio" value={formatBRL(135.55)} compact />
           <KpiCard label="Canceladas" value="81" compact />

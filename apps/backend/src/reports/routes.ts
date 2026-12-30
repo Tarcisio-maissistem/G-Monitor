@@ -1412,12 +1412,23 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       FROM sales s JOIN payments p ON p."saleId" = s.id
       WHERE s."tenantId" = ${req.user!.tenantId} ${storeId ? Prisma.sql`AND s."storeId" = ${storeId}` : Prisma.empty}
         AND trim(s."modelo") = '65' AND s."cancelled" = false AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}`);
+    // v0.1.4 (30/12/2026): documentos emitidos no periodo por TIPO (pedido do dono): NFC-e (65),
+    // NF-e (55) e pre-venda (PV), nao cancelados. E contagem de DOCUMENTO, nao faturamento: a
+    // NFC-e gerada de um PV e a NF-e copia repetem a mesma venda, entao os tres NAO se somam.
+    const porDocumentoQ = prisma.$queryRaw<{ modelo: string | null; n: bigint; total: unknown; copias: bigint }[]>(Prisma.sql`
+      SELECT trim(s."modelo") AS modelo, COUNT(*) AS n, COALESCE(SUM(s."totalValue"), 0) AS total,
+             COUNT(*) FILTER (WHERE s."copiaFiscal") AS copias
+      FROM sales s
+      WHERE s."tenantId" = ${req.user!.tenantId} ${storeId ? Prisma.sql`AND s."storeId" = ${storeId}` : Prisma.empty}
+        AND s."cancelled" = false AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}
+        AND trim(s."modelo") IN ('65', '55', 'PV')
+      GROUP BY 1`);
     // Cards da onda 1 (26/08, copiados do Gdoor Relatorios antigo): hoje x ontem sao dias de
     // CALENDARIO (nao dependem do filtro), dias trabalhados = dias distintos com venda no periodo.
     const hojeIni = agoraBR(); hojeIni.setUTCHours(0, 0, 0, 0);
     const ontemIni = new Date(hojeIni.getTime() - 86_400_000);
     const ontemFim = new Date(hojeIni.getTime() - 1);
-    const [vendas, recebidoAgg, contasReceber, contasPagar, meta, nfceSemPv, vHoje, vOntem, diasDistintos, conferencia, ultimaVenda, canceladas] = await Promise.all([
+    const [vendas, recebidoAgg, contasReceber, contasPagar, meta, nfceSemPv, vHoje, vOntem, diasDistintos, conferencia, ultimaVenda, canceladas, porDocumento] = await Promise.all([
       prisma.sale.aggregate({ where: { ...scope, ...SALE_OF_RECORD, saleDate: { gte: from, lte: to } }, _sum: { totalValue: true }, _count: true }),
       // recebido de verdade em caixa no periodo = fluxo realizado (entradas), reaproveita buildCashflow
       buildCashflow(req.user!.tenantId, storeId, from, to, 'day'),
@@ -1447,7 +1458,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       prisma.sale.findFirst({ where: scope, orderBy: { createdAt: 'desc' }, select: { saleDate: true } }),
       // vendas CANCELADAS no periodo (card do dashboard, pedido do dono 26/08)
       prisma.sale.aggregate({ where: { ...scope, cancelled: true, saleDate: { gte: from, lte: to } }, _sum: { totalValue: true }, _count: true }),
+      porDocumentoQ,
     ]);
+    const doc = (m: string) => { const r = porDocumento.find((x) => x.modelo === m); return { count: Number(r?.n ?? 0), total: Number(r?.total ?? 0), copias: Number(r?.copias ?? 0) }; };
     const nfceDireta = { count: Number(nfceSemPv[0]?.n ?? 0), total: Number(nfceSemPv[0]?.total ?? 0) };
     const hoje = { total: Number(vHoje._sum.totalValue ?? 0), count: vHoje._count };
     const ontem = { total: Number(vOntem._sum.totalValue ?? 0), count: vOntem._count };
@@ -1464,6 +1477,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       // vendido = PV + NF-e (SALE_OF_RECORD) + NFC-e diretas (tem pagamento proprio, nao vieram de PV)
       vendido: { total: Number(vendas._sum.totalValue ?? 0) + nfceDireta.total, count: vendas._count + nfceDireta.count },
       nfceSemPv: nfceDireta,
+      documentos: { nfce: doc('65'), nfe: doc('55'), pv: doc('PV') },
       recebidoCaixa: { total: recebidoAgg.totals.entradas },
       contasRecebidas: { total: Number(contasReceber._sum.receivedValue ?? 0), count: contasReceber._count },
       contasPagas: { total: Number(contasPagar._sum.paidValue ?? 0), count: contasPagar._count },

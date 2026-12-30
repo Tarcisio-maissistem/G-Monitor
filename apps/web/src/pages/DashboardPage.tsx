@@ -143,6 +143,19 @@ export function DashboardPage(): JSX.Element {
         </KpiRow>
       </QueryState>
 
+      {/* v0.2.1 (30/12/2026): documentos emitidos por tipo — pedido do dono. Sao contagens de
+          documento, nao parcelas do faturamento (NFC-e de PV e NF-e copia repetem a mesma venda). */}
+      {t?.documentos && !falta('sales') && (
+        <KpiRow cols={3}>
+          <KpiCard label="NFC-e" info="Cupons fiscais (NFC-e) emitidos no período, sem os cancelados. A NFC-e gerada a partir de uma pré-venda repete a mesma venda — por isso este valor não se soma ao das pré-vendas."
+            value={formatBRL(t.documentos.nfce.total)} sub={`${formatInt(t.documentos.nfce.count)} cupons`} compact />
+          <KpiCard label="NF-e" info="Notas fiscais modelo 55 emitidas no período, sem as canceladas. As que só repetem vendas de balcão já contadas aparecem como ‘cópias’ e ficam fora do faturamento."
+            value={formatBRL(t.documentos.nfe.total)} sub={`${formatInt(t.documentos.nfe.count)} notas${t.documentos.nfe.copias > 0 ? ` · ${formatInt(t.documentos.nfe.copias)} cópias` : ''}`} compact />
+          <KpiCard label="Pré-vendas (PV)" info="Vendas de balcão registradas como pré-venda no período, sem as canceladas."
+            value={formatBRL(t.documentos.pv.total)} sub={`${formatInt(t.documentos.pv.count)} pré-vendas`} compact />
+        </KpiRow>
+      )}
+
       {/* Meta do mês morava numa guia própria; virou seção do dashboard (dono 01/09), com
           comparativo do mesmo ponto do mês anterior e comemoração ao bater a meta. */}
       {!falta('sales') && <MetaSection />}
