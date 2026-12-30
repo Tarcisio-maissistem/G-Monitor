@@ -17,7 +17,7 @@ export function PaymentMethodsChart({ rows }: { rows: KindRow[] }): JSX.Element 
     <ResponsiveContainer width="100%" height={260}>
       <PieChart>
         <Pie data={data} dataKey="total" nameKey="kind" cx="50%" cy="50%" outerRadius={86}
-          stroke={dark ? '#0e2a31' : '#f6f8ec'} strokeWidth={2}
+          stroke={dark ? '#0e2a31' : '#f1f8f0'} strokeWidth={2}
 >
           {data.map((row) => (
             <Cell key={row.kind} fill={fill(row.kind)} />

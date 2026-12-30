@@ -182,7 +182,7 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
 /* ---- marca e acao = laranja Gdoor (graficos usam cor inline: nao mudam) ---- */
 .bg-blue-600 {
   background-color: var(--gm-laranja-botao) !important;
-  background-image: linear-gradient(180deg, #c8500a, #a83f06); /* branco por cima: 4.9:1 no topo */
+  background-image: linear-gradient(180deg, #c8500a, #a83f06); /* branco por cima: 4,5:1 no topo */
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 0 rgba(0,0,0,.35), 0 8px 14px -8px rgba(168,63,6,.7);
   transition: transform .15s cubic-bezier(.16,1,.3,1), filter .15s;
 }
@@ -209,11 +209,11 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
 /* ---- graficos (Recharts): barras e fatias com bisel; eixos e balao no tema ---- */
 .recharts-bar-rectangle path, .recharts-pie-sector path { filter: url(#gm-relevo); }
 /* cores de fabrica das barras viram tinta com hachura (padroes em components/Guilloche.tsx) */
-.recharts-bar-rectangle path[fill='#3b82f6'] { fill: url(#gm-tinta-azul); }
-.recharts-bar-rectangle path[fill='#93c5fd'] { fill: url(#gm-tinta-azul-claro); }
-.recharts-bar-rectangle path[fill='#10b981'] { fill: url(#gm-tinta-verde); }
-.recharts-bar-rectangle path[fill='#ef4444'] { fill: url(#gm-tinta-vermelho); }
-.recharts-bar-rectangle path[fill='#cbd5e1'] { fill: url(#gm-tinta-cinza); }
+.recharts-bar-rectangle path[fill='#3b82f6'] { fill: url(#gm-tinta-azul) #3f7fe0; }
+.recharts-bar-rectangle path[fill='#93c5fd'] { fill: url(#gm-tinta-azul-claro) #6fa2ee; }
+.recharts-bar-rectangle path[fill='#10b981'] { fill: url(#gm-tinta-verde) #12a877; }
+.recharts-bar-rectangle path[fill='#ef4444'] { fill: url(#gm-tinta-vermelho) #e25555; }
+.recharts-bar-rectangle path[fill='#cbd5e1'] { fill: url(#gm-tinta-cinza) #8fa3a8; }
 .recharts-cartesian-axis-tick text, .recharts-legend-item-text, .recharts-pie-label-text { fill: var(--gm-texto-3) !important; color: var(--gm-texto-3) !important; }
 .recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--gm-borda) !important; }
 .recharts-cartesian-grid line { stroke: var(--gm-borda) !important; stroke-opacity: .6; }

@@ -75,7 +75,7 @@ export function RelevoDefs(): JSX.Element {
           </pattern>
         ))}
         <filter id="gm-relevo" x="-4%" y="-4%" width="108%" height="108%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b" />
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="b" />
           <feSpecularLighting in="b" surfaceScale="5" specularConstant="1" specularExponent="40" lightingColor="#ffffff" result="luz">
             <feDistantLight azimuth="235" elevation="52" />
           </feSpecularLighting>
