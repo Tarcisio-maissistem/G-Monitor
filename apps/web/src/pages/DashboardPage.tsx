@@ -1,4 +1,4 @@
-import { Hourglass, Info } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
+import { Hourglass } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -107,14 +107,8 @@ export function DashboardPage(): JSX.Element {
       {/* Status do agente: última sincronização + botão Atualizar (no lugar do alerta seco
           de "agente offline"). Detalhes de caixa ficam na tela de Fluxo de Caixa. */}
       <AgentStatus meta={today.data?.meta} />
-      {/* NFC-e direta (sem passar pela pré-venda): informativo, NÃO é erro (decisão do dono
-          26/08) — a NFC-e direta também dá baixa no estoque, no financeiro e entra no mesmo
-          caixa. O fluxo padrão é PV → converte em NFC-e; isto só sinaliza quantas fugiram dele. */}
-      {t && t.nfceSemPv.count > 0 && (
-        <div className="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-2.5 rounded-lg text-sm">
-          <Info size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> {t.nfceSemPv.count} NFC-e emitida{t.nfceSemPv.count > 1 ? 's' : ''} direto no caixa, sem passar pela pré-venda ({formatBRL(t.nfceSemPv.total)}). Está tudo no faturamento e no caixa — apenas fora do fluxo padrão (venda pelo PV e depois NFC-e).
-        </div>
-      )}
+      {/* v0.2.1 (30/12/2026): aviso de NFC-e emitida direto no caixa REMOVIDO a pedido do dono —
+          a NFC-e direta ja entra no faturamento e no caixa; o aviso so fazia barulho. */}
 
       {/* Histórico ainda subindo: o agente sincroniza do mais ANTIGO pro mais novo, então uma
           loja recém-instalada mostra R$ 0 no mês atual. Sem este aviso o card parece dizer que
