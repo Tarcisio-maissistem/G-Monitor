@@ -33,7 +33,7 @@
 :root[data-theme='light'] {
   color-scheme: light;
   --gm-fundo: #d9e6d9; --gm-cartao: #f1f8f0; --gm-cartao-luz: #fafdf9; --gm-sub: #e4efe3; --gm-realce: #d3e2d2;
-  --gm-borda: #b7ccb7; --gm-texto: #10302d; --gm-texto-2: #2b4a45; --gm-texto-3: #4a665f; --gm-texto-4: #57726a;
+  --gm-borda: #b7ccb7; --gm-texto: #10302d; --gm-texto-2: #2b4a45; --gm-texto-3: #4a665f; --gm-texto-4: #4e6961;
   --gm-linha: rgba(16, 78, 70, .08);
   --gm-sombra: inset 0 1px 0 #ffffff, 0 1px 0 rgba(16,48,45,.14), 0 14px 22px -16px rgba(16,48,45,.45);
   --gm-sombra-alta: inset 0 1px 0 #ffffff, 0 2px 0 rgba(16,48,45,.16), 0 22px 28px -16px rgba(16,48,45,.5);
@@ -117,7 +117,7 @@ table, .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
 }
 :root[data-theme] input[type='checkbox'], :root[data-theme] input[type='radio'] { box-shadow: none; accent-color: var(--gm-laranja-botao); }
 :root[data-theme='dark'] ::placeholder { color: #7f9a97; }
-:root[data-theme='light'] ::placeholder { color: #667f77; }
+:root[data-theme='light'] ::placeholder { color: #5a746c; }
 
 /* ---- regua de cores: tons -50 viram veu no escuro; texto de acento clareia ---- */
 :root[data-theme='dark'] .bg-emerald-50, :root[data-theme='dark'] .bg-green-50 { background-color: rgba(16,185,129,.15) !important; }
@@ -235,3 +235,6 @@ a { text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* anel do indicador principal: no escuro o pastel de fabrica ficava claro demais */
+:root[data-theme='dark'] .gm-kpi-destaque { --tw-ring-color: rgba(124,176,255,.28); }

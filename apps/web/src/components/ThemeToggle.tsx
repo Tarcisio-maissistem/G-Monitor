@@ -2,7 +2,7 @@ import { Sun, Moon } from 'lucide-react';
 import { useState } from 'react';
 import { getTheme, applyTheme, type Theme } from '../lib/theme';
 
-// Alterna escuro/claro (creme). Escuro e o padrao. Sol = esta no escuro, pode clarear;
+// Alterna escuro/claro (papel verde-claro). Escuro e o padrao. Sol = esta no escuro, pode clarear;
 // Lua = esta no claro, pode escurecer.
 export function ThemeToggle({ className = '' }: { className?: string }): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => getTheme());
