@@ -87,7 +87,7 @@ export async function fetchCashflowSources(
       FROM payments p LEFT JOIN sales s ON s.id = p."saleId"
       WHERE p."tenantId" = ${tenantId} ${storeSql('p', storeId)}
         AND p."paymentDate" >= ${from} AND p."paymentDate" <= ${to}
-        AND (p."saleId" IS NULL OR s."cancelled" = false)
+        AND (p."saleId" IS NULL OR (s."cancelled" = false AND s."copiaFiscal" = false)) -- v0.1.2: NF-e copia nao e dinheiro
       GROUP BY 1, 2, 3, 4`),
     prisma.$queryRaw<RawDayAgg[]>(Prisma.sql`
       SELECT date_trunc('day', r."receivedDate") AS day, SUM(r."receivedValue") AS total, COUNT(*) AS count

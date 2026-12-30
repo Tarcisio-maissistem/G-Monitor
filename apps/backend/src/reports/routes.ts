@@ -26,7 +26,8 @@ import { open, isSealed } from '../lib/secretBox.js';
 // AUDITORIA 04/09: o GDOOR manda MODELO como CHAR(8) com espacos ("65      ") e o filtro
 // `modelo != '65'` NUNCA casava — a NFC-e entrava 2x e inflava a receita em ~17% (agosto da
 // Casa de Carnes: R$ 264 mil a mais). Filtro por prefixo + trim no ingest (syncRoutes).
-const SALE_OF_RECORD = { cancelled: false as const, NOT: { modelo: { startsWith: '65' } } };
+// v0.1.2: copiaFiscal = NF-e 55 que repete PVs ja contados (agents/copiaFiscal.ts) — tambem fora.
+const SALE_OF_RECORD = { cancelled: false as const, copiaFiscal: false as const, NOT: { modelo: { startsWith: '65' } } };
 // Entradas de caixa de verdade: venda/recebimento (kind null = agente antigo). Sangria,
 // suprimento e outros movimentos NAO sao receita — auditoria 04/09 achou 5 telas somando tudo.
 const ENTRADA_DE_CAIXA = { OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] };
@@ -34,9 +35,9 @@ const ENTRADA_DE_CAIXA = { OR: [{ kind: null }, { kind: { in: ['venda', 'recebim
 // ESTORNO NEGATIVO. A venda ja esta fora do faturamento, entao somar o estorno tira o valor
 // duas vezes (nov/26 numa loja: R$ 23 mil a menos em "vendas por forma de pagamento" e no
 // Fechamento). Fluxo de caixa e conferencia ja excluiam; agora todas as somas usam a mesma regra.
-const PAGAMENTO_VALIDO = { AND: [ENTRADA_DE_CAIXA, { OR: [{ saleId: null }, { sale: { cancelled: false } }] }] };
+const PAGAMENTO_VALIDO = { AND: [ENTRADA_DE_CAIXA, { OR: [{ saleId: null }, { sale: { cancelled: false, copiaFiscal: false } }] }] };
 // mesma regra para SQL cru; `t` = alias (ou nome) da tabela payments na consulta
-const semVendaCancelada = (t: string) => Prisma.sql`AND NOT EXISTS (SELECT 1 FROM sales sc WHERE sc.id = ${Prisma.raw(t)}."saleId" AND sc."cancelled" = true)`;
+const semVendaCancelada = (t: string) => Prisma.sql`AND NOT EXISTS (SELECT 1 FROM sales sc WHERE sc.id = ${Prisma.raw(t)}."saleId" AND (sc."cancelled" = true OR sc."copiaFiscal" = true))`;
 
 
 // Cache curto (cache-aside) pros relatorios: cada request bate no Supabase (~180ms de RTT
@@ -618,12 +619,12 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         storeId
           ? Prisma.sql`SELECT date_trunc(${truncUnit}, "saleDate") AS bucket, SUM("totalValue") AS total
               FROM sales
-              WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "storeId" = ${storeId}
+              WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false AND "storeId" = ${storeId}
                 AND "saleDate" >= ${rangeFrom} AND "saleDate" <= ${rangeTo}
               GROUP BY 1`
           : Prisma.sql`SELECT date_trunc(${truncUnit}, "saleDate") AS bucket, SUM("totalValue") AS total
               FROM sales
-              WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')
+              WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false
                 AND "saleDate" >= ${rangeFrom} AND "saleDate" <= ${rangeTo}
               GROUP BY 1`,
       ),
@@ -680,7 +681,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         JOIN sales s ON s.id = i."saleId"
         LEFT JOIN products p ON p."tenantId" = i."tenantId" AND p."storeId" = i."storeId" AND p."sourceCode" = i."productCode"
         WHERE i."tenantId" = ${tenantId} ${storeId ? Prisma.sql`AND i."storeId" = ${storeId}` : Prisma.empty}
-          AND s."cancelled" = false AND (s."modelo" IS NULL OR s.trim("modelo") <> '65') AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}`),
+          AND s."cancelled" = false AND (s."modelo" IS NULL OR trim(s."modelo") <> '65') AND s."copiaFiscal" = false AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}`),
       prisma.payable.groupBy({
         by: ['counterparty'],
         where: query.regime === 'caixa'
@@ -1097,11 +1098,11 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [saleRows, paymentRows, meta] = await Promise.all([
       prisma.$queryRaw<{ day: Date; qtd: bigint; canceladas: bigint; total: unknown }[]>(
         storeId
-          ? Prisma.sql`SELECT date_trunc('day', "saleDate") AS day, COUNT(*) FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')) AS qtd,
-                COUNT(*) FILTER (WHERE "cancelled" = true) AS canceladas, COALESCE(SUM("totalValue") FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')), 0) AS total
+          ? Prisma.sql`SELECT date_trunc('day', "saleDate") AS day, COUNT(*) FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false) AS qtd,
+                COUNT(*) FILTER (WHERE "cancelled" = true) AS canceladas, COALESCE(SUM("totalValue") FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false), 0) AS total
               FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`
-          : Prisma.sql`SELECT date_trunc('day', "saleDate") AS day, COUNT(*) FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')) AS qtd,
-                COUNT(*) FILTER (WHERE "cancelled" = true) AS canceladas, COALESCE(SUM("totalValue") FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')), 0) AS total
+          : Prisma.sql`SELECT date_trunc('day', "saleDate") AS day, COUNT(*) FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false) AS qtd,
+                COUNT(*) FILTER (WHERE "cancelled" = true) AS canceladas, COALESCE(SUM("totalValue") FILTER (WHERE "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false), 0) AS total
               FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`,
       ),
       prisma.$queryRaw<{ day: Date; paymentType: string; total: unknown }[]>(
@@ -1249,7 +1250,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const scope = { tenantId: req.user!.tenantId, ...(storeId ? { storeId } : {}) };
 
     const [pays, recs, payables, meta] = await Promise.all([
-      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 5000 }), // v0.1.1: 200 cortava o total do dia
+      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false, copiaFiscal: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 5000 }), // v0.1.1: 200 cortava o total do dia
       prisma.receivable.findMany({ where: { ...scope, cancelled: false, receivedValue: { gt: 0 }, receivedDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, receivedValue: true }, take: 200 }),
       prisma.payable.findMany({ where: { ...scope, cancelled: false, paidValue: { gt: 0 }, paidDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, paidValue: true }, take: 200 }),
       getFreshnessMeta(req.user!.tenantId, storeId),
@@ -1306,9 +1307,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const rows = await prisma.$queryRaw<{ dow: number; total: unknown; qtd: bigint }[]>(
       storeId
         ? Prisma.sql`SELECT EXTRACT(DOW FROM "saleDate")::int AS dow, SUM("totalValue") AS total, COUNT(*) AS qtd
-            FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`
+            FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`
         : Prisma.sql`SELECT EXTRACT(DOW FROM "saleDate")::int AS dow, SUM("totalValue") AS total, COUNT(*) AS qtd
-            FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`,
+            FROM sales WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false AND "saleDate" >= ${from} AND "saleDate" <= ${to} GROUP BY 1`,
     );
 
     // Conta quantos de cada dia-da-semana existem no periodo (independente de ter venda),
@@ -1490,9 +1491,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const rows = await prisma.$queryRaw<{ h: number; qtd: bigint; total: unknown }[]>(
       storeId
         ? Prisma.sql`SELECT "saleHour" AS h, COUNT(*) AS qtd, SUM("totalValue") AS total FROM sales
-            WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "saleHour" IS NOT NULL AND "saleDate" >= ${since} GROUP BY 1`
+            WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false AND "saleHour" IS NOT NULL AND "saleDate" >= ${since} GROUP BY 1`
         : Prisma.sql`SELECT "saleHour" AS h, COUNT(*) AS qtd, SUM("totalValue") AS total FROM sales
-            WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "saleHour" IS NOT NULL AND "saleDate" >= ${since} GROUP BY 1`,
+            WHERE "tenantId" = ${req.user!.tenantId} AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false AND "saleHour" IS NOT NULL AND "saleDate" >= ${since} GROUP BY 1`,
     );
     const byHour = new Map(rows.map((r) => [Number(r.h), r]));
     // preenche 0-23 (horas sem venda viram 0) pro grafico ter o dia inteiro; corta as pontas
@@ -1525,7 +1526,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
                COALESCE(SUM("totalValue") FILTER (WHERE "saleDate" < ${from}), 0) AS total_ant
         FROM sales
         WHERE "tenantId" = ${req.user!.tenantId} ${scopeSql}
-          AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65')
+          AND "cancelled" = false AND ("modelo" IS NULL OR trim("modelo") <> '65') AND "copiaFiscal" = false
           AND "sellerName" IS NOT NULL AND TRIM("sellerName") <> ''
           AND "saleDate" >= ${prevFrom} AND "saleDate" <= ${to}
         GROUP BY 1
@@ -2008,7 +2009,7 @@ async function buildCashConference(tenantId: string, storeId: string | null, fro
       SELECT date_trunc('day', p."paymentDate") AS day, s."caixa", p."paymentType", SUM(p."value") AS total
       FROM payments p JOIN sales s ON s.id = p."saleId"
       WHERE p."tenantId" = ${tenantId} ${storeId ? Prisma.sql`AND p."storeId" = ${storeId}` : Prisma.empty}
-        AND s."cancelled" = false AND (p."kind" IS NULL OR p."kind" IN ('venda', 'recebimento'))
+        AND s."cancelled" = false AND s."copiaFiscal" = false AND (p."kind" IS NULL OR p."kind" IN ('venda', 'recebimento'))
         AND p."paymentDate" >= ${from} AND p."paymentDate" <= ${to}
       GROUP BY 1, 2, 3`),
     // sangria/suprimento por dia (sem PDV no GDOOR)
@@ -2026,7 +2027,7 @@ async function buildCashConference(tenantId: string, storeId: string | null, fro
       FROM payments p LEFT JOIN sales s ON s.id = p."saleId"
       WHERE p."tenantId" = ${tenantId} ${storeId ? Prisma.sql`AND p."storeId" = ${storeId}` : Prisma.empty}
         AND (p."kind" IS NULL OR p."kind" IN ('venda', 'recebimento'))
-        AND (p."saleId" IS NULL OR s."cancelled" = false)
+        AND (p."saleId" IS NULL OR (s."cancelled" = false AND s."copiaFiscal" = false))
         AND p."paymentDate" >= ${from} AND p."paymentDate" <= ${to}
       GROUP BY 1, 2, 3`),
     // Caixas do periodo AINDA ABERTOS (sem fechamento): a conferencia so olha caixa fechado, mas

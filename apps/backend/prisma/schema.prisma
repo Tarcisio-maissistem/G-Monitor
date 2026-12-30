@@ -258,6 +258,9 @@ model Sale {
   totalValue  Decimal  @db.Decimal(14, 2)
   cancelled   Boolean  @default(false)
   processed   Boolean  @default(true)
+  // 30/12/2026: NF-e 55 que so repete vendas de balcao (PV) ja contadas do mesmo cliente.
+  // Calculada no sync (agents/copiaFiscal.ts); fica FORA de faturamento e de caixa.
+  copiaFiscal Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

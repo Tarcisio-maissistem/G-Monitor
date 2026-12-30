@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { Errors } from '@gmonitor/shared';
 import { logger } from '../logger.js';
 import { prisma, prismaSync } from '../db/prisma.js';
+import { sqlMarcarCopiasFiscais } from './copiaFiscal.js';
 import { hashToken } from '../auth/tokens.js';
 import { marcarDadosNovos } from '../reports/routes.js';
 import { syncBatchSchema } from './syncSchema.js';
@@ -234,6 +235,19 @@ export async function agentSyncRoutes(app: FastifyInstance): Promise<void> {
             updatedAt: new Date(),
           })),
         );
+        // v0.1.2: se o lote trouxe NF-e 55, recalcula a marca de "copia fiscal" so para as notas
+        // a partir da mais antiga do lote (poucas linhas; usa o indice tenant+loja+data).
+        {
+          const datas55 = body.rows.filter((r) => String(r.modelo ?? '').trim() === '55').map((r) => new Date(String(r.saleDate)).getTime()).filter((t) => !Number.isNaN(t));
+          if (datas55.length > 0) {
+            try {
+              await prismaSync.$executeRaw(sqlMarcarCopiasFiscais(ctx.tenantId, ctx.storeId, new Date(Math.min(...datas55))));
+            } catch (err) {
+              // nao derruba o sync por causa da marca: a nota fica como venda ate o proximo lote
+              logger.error({ err: String((err as Error).message).slice(0, 200), storeId: ctx.storeId }, 'copia fiscal: falha ao marcar NF-e 55');
+            }
+          }
+        }
         // NAO religar aqui (04/09): este UPDATE rodava a cada lote de vendas e, com 195 mil
         // pagamentos quase todos de saleSourceId NULL, o Postgres varria a tabela inteira —
         // statement timeout de 2 min e o painel inteiro travava (login levou 39 s). O religamento
