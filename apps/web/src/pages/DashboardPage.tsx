@@ -1,4 +1,4 @@
-import { Hourglass, Info } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
+import { Hourglass } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -107,14 +107,8 @@ export function DashboardPage(): JSX.Element {
       {/* Status do agente: última sincronização + botão Atualizar (no lugar do alerta seco
           de "agente offline"). Detalhes de caixa ficam na tela de Fluxo de Caixa. */}
       <AgentStatus meta={today.data?.meta} />
-      {/* NFC-e direta (sem passar pela pré-venda): informativo, NÃO é erro (decisão do dono
-          26/08) — a NFC-e direta também dá baixa no estoque, no financeiro e entra no mesmo
-          caixa. O fluxo padrão é PV → converte em NFC-e; isto só sinaliza quantas fugiram dele. */}
-      {t && t.nfceSemPv.count > 0 && (
-        <div className="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-2.5 rounded-lg text-sm">
-          <Info size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> {t.nfceSemPv.count} NFC-e emitida{t.nfceSemPv.count > 1 ? 's' : ''} direto no caixa, sem passar pela pré-venda ({formatBRL(t.nfceSemPv.total)}). Está tudo no faturamento e no caixa — apenas fora do fluxo padrão (venda pelo PV e depois NFC-e).
-        </div>
-      )}
+      {/* v0.2.1 (30/12/2026): aviso de NFC-e emitida direto no caixa REMOVIDO a pedido do dono —
+          a NFC-e direta ja entra no faturamento e no caixa; o aviso so fazia barulho. */}
 
       {/* Histórico ainda subindo: o agente sincroniza do mais ANTIGO pro mais novo, então uma
           loja recém-instalada mostra R$ 0 no mês atual. Sem este aviso o card parece dizer que
@@ -148,6 +142,19 @@ export function DashboardPage(): JSX.Element {
           <KpiCard label="Contas pagas" info="Contas a pagar que foram baixadas (pagas a fornecedores e despesas) dentro do período." value={v('payables', formatCompactBRL(t?.contasPagas.total ?? 0))} tone="red" sub={sub('payables', `${formatInt(t?.contasPagas.count ?? 0)} baixas`)} />
         </KpiRow>
       </QueryState>
+
+      {/* v0.2.1 (30/12/2026): documentos emitidos por tipo — pedido do dono. Sao contagens de
+          documento, nao parcelas do faturamento (NFC-e de PV e NF-e copia repetem a mesma venda). */}
+      {t?.documentos && !falta('sales') && (
+        <KpiRow cols={3}>
+          <KpiCard label="NFC-e" info="Cupons fiscais (NFC-e) emitidos no período, sem os cancelados. A NFC-e gerada a partir de uma pré-venda repete a mesma venda — por isso este valor não se soma ao das pré-vendas."
+            value={formatBRL(t.documentos.nfce.total)} sub={`${formatInt(t.documentos.nfce.count)} cupons`} compact />
+          <KpiCard label="NF-e" info="Notas fiscais modelo 55 emitidas no período, sem as canceladas. As que só repetem vendas de balcão já contadas aparecem como ‘cópias’ e ficam fora do faturamento."
+            value={formatBRL(t.documentos.nfe.total)} sub={`${formatInt(t.documentos.nfe.count)} notas${t.documentos.nfe.copias > 0 ? ` · ${formatInt(t.documentos.nfe.copias)} cópias` : ''}`} compact />
+          <KpiCard label="Pré-vendas (PV)" info="Vendas de balcão registradas como pré-venda no período, sem as canceladas."
+            value={formatBRL(t.documentos.pv.total)} sub={`${formatInt(t.documentos.pv.count)} pré-vendas`} compact />
+        </KpiRow>
+      )}
 
       {/* Meta do mês morava numa guia própria; virou seção do dashboard (dono 01/09), com
           comparativo do mesmo ponto do mês anterior e comemoração ao bater a meta. */}

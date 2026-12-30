@@ -187,6 +187,8 @@ export interface DashTodayResponse {
   contasRecebidas: { total: number; count: number };
   contasPagas: { total: number; count: number };
   nfceSemPv: { count: number; total: number }; // P4: NFC-e direta sem pre-venda (anomalia)
+  // v0.2.1: documentos emitidos por tipo (nao cancelados). Opcional: servidor antigo nao manda.
+  documentos?: Record<'nfce' | 'nfe' | 'pv', { count: number; total: number; copias: number }>;
   // onda 1 dos cards do Gdoor Relatorios antigo (26/08)
   hojeOntem: { hoje: { total: number; count: number }; ontem: { total: number; count: number }; variacaoPct: number | null };
   canceladas: { total: number; count: number };

@@ -95,8 +95,28 @@ body { font-family: var(--gm-fonte); background-color: var(--gm-fundo); color: v
 }
 h2, h3 { text-wrap: balance; }
 /* celular: valor de 7 digitos cabe em uma linha no cartao de meia largura */
+/* v0.2.1: valor nunca sai do cartao. O cartao vira "container" e a letra do valor encolhe
+   junto com a LARGURA DO CARTAO (cqi), nao da tela — vale para 2, 3 ou 5 colunas e qualquer
+   celular. Teto = tamanho normal da classe; piso 12px; se ainda assim nao couber, quebra linha. */
+.gm-kpi { container-type: inline-size; }
+.gm-kpi .gm-valor { overflow-wrap: anywhere; letter-spacing: -0.02em; }
+.gm-kpi .gm-valor.text-lg { font-size: clamp(0.75rem, 9.6cqi, 1.125rem); }
+.gm-kpi .gm-valor.text-xl { font-size: clamp(0.75rem, 9.6cqi, 1.25rem); }
+.gm-kpi .gm-valor.text-2xl { font-size: clamp(0.875rem, 9.6cqi, 1.5rem); }
+@media (min-width: 640px) {
+  .gm-kpi .gm-valor.sm\:text-2xl { font-size: clamp(0.75rem, 9.6cqi, 1.5rem); }
+  .gm-kpi .gm-valor.sm\:text-3xl { font-size: clamp(0.875rem, 9.6cqi, 1.875rem); }
+}
+/* valores grandes fora do KpiCard (cartoes avulsos das telas): encolhem no celular e quebram */
 @media (max-width: 639px) {
-  .gm-kpi .gm-valor.text-xl, .gm-kpi .gm-valor.text-lg { font-size: 1rem; line-height: 1.5rem; letter-spacing: -0.025em; }
+  .bg-white .text-3xl.font-bold:not(.gm-valor), .bg-white .text-3xl.font-semibold:not(.gm-valor) { font-size: 1.375rem; line-height: 1.75rem; }
+  .bg-white .text-2xl.font-bold:not(.gm-valor), .bg-white .text-2xl.font-semibold:not(.gm-valor) { font-size: 1.125rem; line-height: 1.5rem; }
+  .bg-white .text-xl.font-bold:not(.gm-valor), .bg-white .text-xl.font-semibold:not(.gm-valor) { font-size: 1rem; line-height: 1.5rem; }
+  .bg-white .text-3xl, .bg-white .text-2xl, .bg-white .text-xl, .bg-white .text-lg { overflow-wrap: anywhere; min-width: 0; }
+}
+@media (max-width: 639px) {
+  .gm-kpi .gm-valor.text-lg, .gm-kpi .gm-valor.text-xl { line-height: 1.5rem; }
+  .gm-kpi .gm-valor.text-2xl { line-height: 2rem; }
   /* principal ocupa a linha toda; se sobrar um cartao sozinho no fim, ele tambem */
   .gm-kpi-destaque:first-child ~ .gm-kpi:last-child:nth-child(even) { grid-column: span 2; }
 }
