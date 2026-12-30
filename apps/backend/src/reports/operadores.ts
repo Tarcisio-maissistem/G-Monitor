@@ -125,7 +125,7 @@ export async function relatorioOperadores(prisma: PrismaClient, p: {
     LEFT JOIN LATERAL (SELECT SUM(pa.value) AS pago FROM payments pa WHERE pa."saleId" = s.id) pg ON true
     WHERE s."tenantId" = ${p.tenantId} ${p.storeId ? Prisma.sql`AND s."storeId" = ${p.storeId}` : Prisma.empty}
       AND s."saleDate" >= ${p.from} AND s."saleDate" <= ${p.to}
-      AND NOT (COALESCE(TRIM(s.modelo), '') LIKE '65%')
+      AND NOT (COALESCE(TRIM(s.modelo), '') LIKE '65%') AND s."copiaFiscal" = false
     ORDER BY s."saleDate" DESC, s."sourceId" DESC`);
 
   const num = (x: unknown): number => (x == null ? 0 : Number(x));
