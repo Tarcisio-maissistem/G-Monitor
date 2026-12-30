@@ -21,7 +21,6 @@ import { SugestaoComprasPage } from './pages/SugestaoComprasPage';
 import { FechamentoMensalPage } from './pages/FechamentoMensalPage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
 import { FluxoCaixaPage } from './pages/FluxoCaixaPage';
-import { DrePage } from './pages/DrePage';
 import { ConciliacaoPage } from './pages/ConciliacaoPage';
 import { ConferenciaCaixaPage } from './pages/ConferenciaCaixaPage';
 import { AppShell } from './components/AppShell';
@@ -120,7 +119,9 @@ function renderPage(path: string, isSuperAdmin: boolean): JSX.Element {
   if (path === '/fechamento') return <FechamentoMensalPage />;
   if (path === '/relatorios') return <RelatoriosPage />;
   if (path === '/fluxo-caixa') return <FluxoCaixaPage />;
-  if (path === '/dre') return <DrePage />;
+  // v0.1.2 (30/12/2026): tela do DRE removida a pedido do dono (nao era usada e a consulta
+  // estava devolvendo erro). Link antigo /dre cai na tela inicial em vez de pagina quebrada.
+  if (path === '/dre') { window.history.replaceState(null, '', '/'); return <DashboardPage />; }
   if (path === '/conferencia-caixa') return <ConferenciaCaixaPage />;
   if (path === '/conciliacao') return <ConciliacaoPage />;
 

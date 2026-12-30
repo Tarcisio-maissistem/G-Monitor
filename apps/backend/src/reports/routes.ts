@@ -1,4 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { periodoAnterior } from './periodoAnterior.js';
+import { agoraBR } from './horaBrasil.js';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { Errors } from '@gmonitor/shared';
@@ -28,6 +30,13 @@ const SALE_OF_RECORD = { cancelled: false as const, NOT: { modelo: { startsWith:
 // Entradas de caixa de verdade: venda/recebimento (kind null = agente antigo). Sangria,
 // suprimento e outros movimentos NAO sao receita — auditoria 04/09 achou 5 telas somando tudo.
 const ENTRADA_DE_CAIXA = { OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] };
+// v0.1.1 (auditoria 30/12): quando a venda e cancelada, o GDOOR deixa o pagamento dela como
+// ESTORNO NEGATIVO. A venda ja esta fora do faturamento, entao somar o estorno tira o valor
+// duas vezes (nov/26 numa loja: R$ 23 mil a menos em "vendas por forma de pagamento" e no
+// Fechamento). Fluxo de caixa e conferencia ja excluiam; agora todas as somas usam a mesma regra.
+const PAGAMENTO_VALIDO = { AND: [ENTRADA_DE_CAIXA, { OR: [{ saleId: null }, { sale: { cancelled: false } }] }] };
+// mesma regra para SQL cru; `t` = alias (ou nome) da tabela payments na consulta
+const semVendaCancelada = (t: string) => Prisma.sql`AND NOT EXISTS (SELECT 1 FROM sales sc WHERE sc.id = ${Prisma.raw(t)}."saleId" AND sc."cancelled" = true)`;
 
 
 // Cache curto (cache-aside) pros relatorios: cada request bate no Supabase (~180ms de RTT
@@ -157,7 +166,7 @@ async function lojaUnicaDe(tenantId: string): Promise<string | null> {
 
 // Sem from/to explicitos, o padrao e o mes atual (dia 1 ate hoje) — nao "ultimos 30 dias".
 function startOfCurrentMonth(): Date {
-  const now = new Date();
+  const now = agoraBR(); // mes de Brasilia, nao UTC (v0.1.1)
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
@@ -229,7 +238,6 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         { id: 'sales-summary', name: 'Resumo de Vendas' },
         { id: 'sales-by-payment', name: 'Vendas por Forma de Pagamento' },
         { id: 'abc-products', name: 'Curva ABC de Produtos' },
-        { id: 'dre-simplified', name: 'DRE Simplificado' },
         { id: 'stockout', name: 'Ruptura de Estoque' },
         { id: 'inadimplencia-aging', name: 'Inadimplencia (Aging)' },
         { id: 'operator-commission', name: 'Comissao por Operador' },
@@ -288,6 +296,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         where: {
           tenantId: req.user!.tenantId,
           sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD },
+          itemCancelled: false, // v0.1.1: item cancelado dentro da venda inflava a curva (auditoria 30/12)
           ...(storeId ? { storeId } : {}),
         },
         _sum: { totalValue: true, quantity: true },
@@ -330,7 +339,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
           tenantId: req.user!.tenantId,
           paymentDate: { gte: from, lte: to },
           ...(storeId ? { storeId } : {}),
-          ...ENTRADA_DE_CAIXA,
+          ...PAGAMENTO_VALIDO,
         },
         _sum: { value: true },
         _count: true,
@@ -373,7 +382,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [groups, meta] = await Promise.all([
       prisma.payment.groupBy({
         by: ['paymentType'],
-        where: { tenantId: req.user!.tenantId, paymentDate: { gte: from, lte: to }, ...(storeId ? { storeId } : {}), ...ENTRADA_DE_CAIXA },
+        where: { tenantId: req.user!.tenantId, paymentDate: { gte: from, lte: to }, ...(storeId ? { storeId } : {}), ...PAGAMENTO_VALIDO },
         _sum: { value: true },
         _count: true,
         orderBy: { _sum: { value: 'desc' } },
@@ -581,7 +590,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/reports/dashboard/revenue-comparison', { preHandler: [requireAuth, requireCapability('reports.view')] }, cached('revenue-comparison', async (req) => {
     const query = revenueComparisonFilters.parse(req.query);
     const storeId = resolveStoreScope(req, query.storeId);
-    const now = new Date();
+    const now = agoraBR(); // dia/mes de Brasilia, nao UTC (v0.1.1)
     const year = now.getUTCFullYear();
 
     let rangeFrom: Date;
@@ -924,7 +933,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const goal = Number((tenant?.meta as Record<string, unknown> | undefined)?.monthlyGoal ?? 0);
     const achieved = Number(agg._sum.totalValue ?? 0);
     const totalDays = new Date(Date.UTC(query.year, query.month, 0)).getUTCDate();
-    const now = new Date();
+    const now = agoraBR(); // dia/mes de Brasilia, nao UTC (v0.1.1)
     const isCurrentMonth = now.getUTCFullYear() === query.year && now.getUTCMonth() + 1 === query.month;
     const isPastMonth = Date.UTC(query.year, query.month - 1, 1) < Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
     const elapsedDays = isCurrentMonth ? now.getUTCDate() : isPastMonth ? totalDays : 0;
@@ -952,7 +961,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
 
     const [salesAgg, paymentGroups, receivablesAgg, receivablesCount, meta] = await Promise.all([
       prisma.sale.aggregate({ where: { ...scope, ...SALE_OF_RECORD, saleDate: { gte: from, lte: to } }, _sum: { totalValue: true }, _count: true }),
-      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...ENTRADA_DE_CAIXA }, _sum: { value: true } }),
+      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO }, _sum: { value: true } }),
       prisma.receivable.aggregate({ where: { ...scope, cancelled: false, dueDate: { gte: from, lte: to } }, _sum: { value: true, receivedValue: true } }),
       prisma.receivable.count({ where: { ...scope, cancelled: false, dueDate: { gte: from, lte: to } } }),
       getFreshnessMeta(req.user!.tenantId, storeId),
@@ -1016,7 +1025,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const groups = await prisma.saleItem.groupBy({
       by: ['productCode'],
-      where: { tenantId, ...(storeId ? { storeId } : {}), sale: { saleDate: { gte: since }, ...SALE_OF_RECORD }, productCode: { not: null } },
+      where: { tenantId, ...(storeId ? { storeId } : {}), sale: { saleDate: { gte: since }, ...SALE_OF_RECORD }, itemCancelled: false, productCode: { not: null } },
       _sum: { quantity: true },
     });
     return new Map(groups.filter((g) => g.productCode).map((g) => [g.productCode as string, Number(g._sum.quantity ?? 0)]));
@@ -1098,9 +1107,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       prisma.$queryRaw<{ day: Date; paymentType: string; total: unknown }[]>(
         storeId
           ? Prisma.sql`SELECT date_trunc('day', "paymentDate") AS day, "paymentType", SUM("value") AS total
-              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`
+              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) ${semVendaCancelada('payments')} AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`
           : Prisma.sql`SELECT date_trunc('day', "paymentDate") AS day, "paymentType", SUM("value") AS total
-              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`,
+              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) ${semVendaCancelada('payments')} AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`,
       ),
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
@@ -1140,7 +1149,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [pagForma, recebidosRow, saidasRows] = await Promise.all([
       prisma.$queryRaw<{ especie: string | null; paymentType: string | null; total: unknown }[]>(Prisma.sql`
         SELECT especie, "paymentType", SUM(value) AS total FROM payments
-        WHERE "tenantId" = ${req.user!.tenantId} ${loja} AND ("kind" IS NULL OR "kind" = 'venda')
+        WHERE "tenantId" = ${req.user!.tenantId} ${loja} AND ("kind" IS NULL OR "kind" = 'venda') ${semVendaCancelada('payments')}
           AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`),
       prisma.$queryRaw<{ valor: unknown; qtd: bigint }[]>(Prisma.sql`
         SELECT COALESCE(SUM("receivedValue"), 0) AS valor, COUNT(*) AS qtd FROM receivables
@@ -1240,7 +1249,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const scope = { tenantId: req.user!.tenantId, ...(storeId ? { storeId } : {}) };
 
     const [pays, recs, payables, meta] = await Promise.all([
-      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 200 }),
+      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 5000 }), // v0.1.1: 200 cortava o total do dia
       prisma.receivable.findMany({ where: { ...scope, cancelled: false, receivedValue: { gt: 0 }, receivedDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, receivedValue: true }, take: 200 }),
       prisma.payable.findMany({ where: { ...scope, cancelled: false, paidValue: { gt: 0 }, paidDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, paidValue: true }, take: 200 }),
       getFreshnessMeta(req.user!.tenantId, storeId),
@@ -1266,9 +1275,8 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = baseFilters.parse(req.query);
     const { from, to } = defaultPeriod(query.from, query.to);
     const storeId = resolveStoreScope(req, query.storeId);
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1);
-    const prevTo = new Date(from.getTime() - 1); // 23:59:59.999 do dia anterior
-    const prevFrom = new Date(Date.UTC(prevTo.getUTCFullYear(), prevTo.getUTCMonth(), prevTo.getUTCDate() - (days - 1))); // 00:00 (era -1 dia por conta dos ms)
+    // v0.1.1: mesmo numero de dias do periodo atual (antes sobrava 1 dia — ver periodoAnterior.ts)
+    const { prevFrom, prevTo } = periodoAnterior(from, to);
     const scopedWhere = (f: Date, t: Date) => ({ tenantId: req.user!.tenantId, ...SALE_OF_RECORD, saleDate: { gte: f, lte: t }, ...(storeId ? { storeId } : {}) });
 
     const [curAgg, prevAgg] = await Promise.all([
@@ -1330,7 +1338,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
 
     const items = await prisma.saleItem.groupBy({
       by: ['productCode', 'description'],
-      where: { tenantId: req.user!.tenantId, sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD }, ...(storeId ? { storeId } : {}) },
+      where: { tenantId: req.user!.tenantId, sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD }, itemCancelled: false, ...(storeId ? { storeId } : {}) },
       _sum: { totalValue: true, quantity: true },
       orderBy: { _sum: { totalValue: 'desc' } },
       take: query.limit,
@@ -1405,7 +1413,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         AND trim(s."modelo") = '65' AND s."cancelled" = false AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}`);
     // Cards da onda 1 (26/08, copiados do Gdoor Relatorios antigo): hoje x ontem sao dias de
     // CALENDARIO (nao dependem do filtro), dias trabalhados = dias distintos com venda no periodo.
-    const hojeIni = new Date(); hojeIni.setUTCHours(0, 0, 0, 0);
+    const hojeIni = agoraBR(); hojeIni.setUTCHours(0, 0, 0, 0);
     const ontemIni = new Date(hojeIni.getTime() - 86_400_000);
     const ontemFim = new Date(hojeIni.getTime() - 1);
     const [vendas, recebidoAgg, contasReceber, contasPagar, meta, nfceSemPv, vHoje, vOntem, diasDistintos, conferencia, ultimaVenda, canceladas] = await Promise.all([
@@ -1505,9 +1513,8 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = z.object({ from: z.string().date().optional(), to: z.string().date().optional(), storeId: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(20) }).parse(req.query);
     const { from, to } = defaultPeriod(query.from, query.to);
     const storeId = resolveStoreScope(req, query.storeId);
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1);
-    const prevTo = new Date(from.getTime() - 1); // 23:59:59.999 do dia anterior
-    const prevFrom = new Date(Date.UTC(prevTo.getUTCFullYear(), prevTo.getUTCMonth(), prevTo.getUTCDate() - (days - 1))); // 00:00 (era -1 dia por conta dos ms)
+    // v0.1.1: mesmo numero de dias do periodo atual (antes sobrava 1 dia — ver periodoAnterior.ts)
+    const { prevFrom, prevTo } = periodoAnterior(from, to);
     const scopeSql = storeId ? Prisma.sql`AND "storeId" = ${storeId}` : Prisma.empty;
 
     const rows = await prisma.$queryRaw<{ seller: string; vendas: bigint; total: unknown; total_ant: unknown; total_geral: unknown }[]>(Prisma.sql`
@@ -1547,7 +1554,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const storeId = resolveStoreScope(req, query.storeId);
     const tenantId = req.user!.tenantId;
     const scope = { tenantId, ...(storeId ? { storeId } : {}) };
-    const hoje = new Date(); hoje.setUTCHours(0, 0, 0, 0);
+    const hoje = agoraBR(); hoje.setUTCHours(0, 0, 0, 0);
     const fimMes = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 1, 0, 23, 59, 59));
     const diasAteFim = Math.max(1, Math.ceil((fimMes.getTime() - hoje.getTime()) / 86_400_000));
     const scopeSql = (a: string) => storeId ? Prisma.sql`AND ${Prisma.raw(a)}."storeId" = ${storeId}` : Prisma.empty;
@@ -1573,7 +1580,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         FROM receivables r WHERE r."tenantId" = ${tenantId} ${scopeSql('r')} AND r."cancelled" = false
           AND r."value" > r."receivedValue" AND r."dueDate" < ${hoje}
         GROUP BY 1 ORDER BY saldo DESC LIMIT 20`),
-      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] }, _sum: { value: true } }),
+      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO }, _sum: { value: true } }),
       buildForecast(tenantId, storeId, diasAteFim),
       getFreshnessMeta(tenantId, storeId),
     ]);
@@ -1602,7 +1609,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = baseFilters.parse(req.query);
     const storeId = resolveStoreScope(req, query.storeId);
     const tenantId = req.user!.tenantId;
-    const hoje = new Date(); hoje.setUTCHours(0, 0, 0, 0);
+    const hoje = agoraBR(); hoje.setUTCHours(0, 0, 0, 0);
     const scopeSql = storeId ? Prisma.sql`AND r."storeId" = ${storeId}` : Prisma.empty;
     // so titulo VENCIDO e ainda em aberto (value > recebido, dueDate < hoje)
     const whereVencido = Prisma.sql`r."tenantId" = ${tenantId} ${scopeSql} AND r."cancelled" = false AND r."value" > r."receivedValue" AND r."dueDate" < ${hoje}`;
@@ -1656,7 +1663,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       // agrupa por ESPECIE (forma bruta): e o unico campo que separa TEF de maquininha avulsa
       prisma.payment.groupBy({
         by: ['especie', 'paymentType'],
-        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: from, lte: to }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] },
+        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO },
         _sum: { value: true },
         _count: true,
       }),
@@ -1833,7 +1840,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [pixGroups, metaFresh] = await Promise.all([
       prisma.payment.groupBy({
         by: ['especie', 'paymentType'],
-        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: new Date(`${dia}T00:00:00Z`), lte: new Date(`${dia}T23:59:59Z`) }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] },
+        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: new Date(`${dia}T00:00:00Z`), lte: new Date(`${dia}T23:59:59Z`) }, ...PAGAMENTO_VALIDO },
         _sum: { value: true }, _count: true,
       }),
       getFreshnessMeta(tenantId, storeId),
@@ -2213,7 +2220,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
 
-    const today = new Date();
+    const today = agoraBR();
     today.setUTCHours(0, 0, 0, 0);
     const days = new Map<string, { date: string; total: number; paid: number; pending: number; overdue: number }>();
     for (const r of rows) {
@@ -2248,7 +2255,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
 
-    const today = new Date();
+    const today = agoraBR();
     today.setUTCHours(0, 0, 0, 0);
     const days = new Map<string, { date: string; total: number; paid: number; pending: number; overdue: number }>();
     for (const r of rows) {
@@ -2288,7 +2295,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
     table: 'payables' | 'receivables', settled: 'paidValue' | 'receivedValue', settledDate: 'paidDate' | 'receivedDate',
     p: { tenantId: string; storeId: string | null; from: Date; to: Date; status: 'paid' | 'pending' | 'overdue' | undefined; page: number; pageSize: number },
   ) {
-    const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+    const today = agoraBR(); today.setUTCHours(0, 0, 0, 0);
     const T = Prisma.raw(table);
     const V = Prisma.raw('"value"'), S = Prisma.raw(`"${settled}"`), SD = Prisma.raw(`"${settledDate}"`);
     const baseWhere = Prisma.sql`t."tenantId" = ${p.tenantId} ${p.storeId ? Prisma.sql`AND t."storeId" = ${p.storeId}` : Prisma.empty} AND t."cancelled" = false AND t."dueDate" >= ${p.from} AND t."dueDate" <= ${p.to}`;

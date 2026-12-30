@@ -9,6 +9,7 @@
 // A agregacao por dia e feita no Postgres (date_trunc em UTC — Fase 0 confirmou que todas as
 // datas sao DATE gravadas como 03:00Z, entao o dia UTC e o dia certo). O merge das 3 fontes
 // e a parte pura em `cashflowMerge.ts` (testada no vitest sem banco).
+import { agoraBR } from './horaBrasil.js';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import {
@@ -143,7 +144,7 @@ export async function buildCashflow(
 // por vencimento; `overdue` = em aberto vencido antes de hoje. "Hoje" e meia-noite UTC, igual
 // ao classifyFinanceStatus dos calendarios (dado e DATE em 03:00Z, entao bate).
 export async function buildForecast(tenantId: string, storeId: string | null, days: number): Promise<ForecastResult> {
-  const today = new Date();
+  const today = agoraBR(); // dia de Brasilia, nao UTC (v0.1.1)
   today.setUTCHours(0, 0, 0, 0);
   const to = new Date(today.getTime() + days * DAY_MS - 1);
 
