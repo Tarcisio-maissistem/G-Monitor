@@ -11,6 +11,7 @@
 // casa — senao toda nota para "consumidor" viraria copia.
 //
 // O resultado fica gravado em sales."copiaFiscal" para todos os relatorios filtrarem igual.
+// v0.1.3 (30/12/2026): cast ::int no intervalo — sem ele a marcacao falhava em TODO sync com NF-e 55.
 import { Prisma } from '@prisma/client';
 
 export const DIAS_JANELA_COPIA = 15;
@@ -26,7 +27,7 @@ export function sqlMarcarCopiasFiscais(tenantId: string, storeId: string, desde:
         WHERE v."tenantId" = n."tenantId" AND v."storeId" = n."storeId"
           AND trim(v."modelo") = 'PV' AND v."cancelled" = false
           AND v."customerSourceId" = n."customerSourceId"
-          AND v."saleDate" >= n."saleDate" - make_interval(days => ${DIAS_JANELA_COPIA})
+          AND v."saleDate" >= n."saleDate" - make_interval(days => ${DIAS_JANELA_COPIA}::int)
           AND v."saleDate" <= n."saleDate"
       ) AS copia
       FROM sales n
