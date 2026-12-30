@@ -14,6 +14,7 @@ import { DateRangeFilter } from '../components/ui/DateRangeFilter';
 import { WeekdayChart } from '../components/dashboard/WeekdayChart';
 import { SellerRanking } from '../components/dashboard/SellerRanking';
 import { PaymentMethodsChart } from '../components/dashboard/PaymentMethodsChart';
+import { DocumentosComparativo } from '../components/dashboard/DocumentosComparativo';
 import { formatBRL } from '../lib/masks';
 
 const tema = new URLSearchParams(location.search).get('tema') === 'claro' ? 'light' : 'dark';
@@ -82,6 +83,7 @@ function Prova(): JSX.Element {
             <h3 className="font-semibold text-slate-700 mb-2">Formas de Pagamento</h3>
             <PaymentMethodsChart rows={formas} />
           </section>
+          <DocumentosComparativo docs={{ nfce: { count: 1975, total: 282682.36, copias: 0 }, nfe: { count: 34, total: 87512.48, copias: 29 }, pv: { count: 9131, total: 1443336.98, copias: 0 } }} />
           <section className="bg-white rounded-lg shadow overflow-hidden">
             <h3 className="font-semibold text-slate-700 px-4 pt-4 pb-2">Contas do período</h3>
             <table className="w-full text-sm">
