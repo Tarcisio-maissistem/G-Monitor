@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { periodoAnterior } from './periodoAnterior.js';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { Errors } from '@gmonitor/shared';
@@ -1266,9 +1267,8 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = baseFilters.parse(req.query);
     const { from, to } = defaultPeriod(query.from, query.to);
     const storeId = resolveStoreScope(req, query.storeId);
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1);
-    const prevTo = new Date(from.getTime() - 1); // 23:59:59.999 do dia anterior
-    const prevFrom = new Date(Date.UTC(prevTo.getUTCFullYear(), prevTo.getUTCMonth(), prevTo.getUTCDate() - (days - 1))); // 00:00 (era -1 dia por conta dos ms)
+    // v0.1.1: mesmo numero de dias do periodo atual (antes sobrava 1 dia — ver periodoAnterior.ts)
+    const { prevFrom, prevTo } = periodoAnterior(from, to);
     const scopedWhere = (f: Date, t: Date) => ({ tenantId: req.user!.tenantId, ...SALE_OF_RECORD, saleDate: { gte: f, lte: t }, ...(storeId ? { storeId } : {}) });
 
     const [curAgg, prevAgg] = await Promise.all([
@@ -1505,9 +1505,8 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = z.object({ from: z.string().date().optional(), to: z.string().date().optional(), storeId: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(20) }).parse(req.query);
     const { from, to } = defaultPeriod(query.from, query.to);
     const storeId = resolveStoreScope(req, query.storeId);
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1);
-    const prevTo = new Date(from.getTime() - 1); // 23:59:59.999 do dia anterior
-    const prevFrom = new Date(Date.UTC(prevTo.getUTCFullYear(), prevTo.getUTCMonth(), prevTo.getUTCDate() - (days - 1))); // 00:00 (era -1 dia por conta dos ms)
+    // v0.1.1: mesmo numero de dias do periodo atual (antes sobrava 1 dia — ver periodoAnterior.ts)
+    const { prevFrom, prevTo } = periodoAnterior(from, to);
     const scopeSql = storeId ? Prisma.sql`AND "storeId" = ${storeId}` : Prisma.empty;
 
     const rows = await prisma.$queryRaw<{ seller: string; vendas: bigint; total: unknown; total_ant: unknown; total_geral: unknown }[]>(Prisma.sql`
