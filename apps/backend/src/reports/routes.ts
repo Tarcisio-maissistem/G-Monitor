@@ -30,6 +30,13 @@ const SALE_OF_RECORD = { cancelled: false as const, NOT: { modelo: { startsWith:
 // Entradas de caixa de verdade: venda/recebimento (kind null = agente antigo). Sangria,
 // suprimento e outros movimentos NAO sao receita — auditoria 04/09 achou 5 telas somando tudo.
 const ENTRADA_DE_CAIXA = { OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] };
+// v0.1.1 (auditoria 30/12): quando a venda e cancelada, o GDOOR deixa o pagamento dela como
+// ESTORNO NEGATIVO. A venda ja esta fora do faturamento, entao somar o estorno tira o valor
+// duas vezes (nov/26 numa loja: R$ 23 mil a menos em "vendas por forma de pagamento" e no
+// Fechamento). Fluxo de caixa e conferencia ja excluiam; agora todas as somas usam a mesma regra.
+const PAGAMENTO_VALIDO = { AND: [ENTRADA_DE_CAIXA, { OR: [{ saleId: null }, { sale: { cancelled: false } }] }] };
+// mesma regra para SQL cru; `t` = alias (ou nome) da tabela payments na consulta
+const semVendaCancelada = (t: string) => Prisma.sql`AND NOT EXISTS (SELECT 1 FROM sales sc WHERE sc.id = ${Prisma.raw(t)}."saleId" AND sc."cancelled" = true)`;
 
 
 // Cache curto (cache-aside) pros relatorios: cada request bate no Supabase (~180ms de RTT
@@ -332,7 +339,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
           tenantId: req.user!.tenantId,
           paymentDate: { gte: from, lte: to },
           ...(storeId ? { storeId } : {}),
-          ...ENTRADA_DE_CAIXA,
+          ...PAGAMENTO_VALIDO,
         },
         _sum: { value: true },
         _count: true,
@@ -375,7 +382,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [groups, meta] = await Promise.all([
       prisma.payment.groupBy({
         by: ['paymentType'],
-        where: { tenantId: req.user!.tenantId, paymentDate: { gte: from, lte: to }, ...(storeId ? { storeId } : {}), ...ENTRADA_DE_CAIXA },
+        where: { tenantId: req.user!.tenantId, paymentDate: { gte: from, lte: to }, ...(storeId ? { storeId } : {}), ...PAGAMENTO_VALIDO },
         _sum: { value: true },
         _count: true,
         orderBy: { _sum: { value: 'desc' } },
@@ -954,7 +961,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
 
     const [salesAgg, paymentGroups, receivablesAgg, receivablesCount, meta] = await Promise.all([
       prisma.sale.aggregate({ where: { ...scope, ...SALE_OF_RECORD, saleDate: { gte: from, lte: to } }, _sum: { totalValue: true }, _count: true }),
-      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...ENTRADA_DE_CAIXA }, _sum: { value: true } }),
+      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO }, _sum: { value: true } }),
       prisma.receivable.aggregate({ where: { ...scope, cancelled: false, dueDate: { gte: from, lte: to } }, _sum: { value: true, receivedValue: true } }),
       prisma.receivable.count({ where: { ...scope, cancelled: false, dueDate: { gte: from, lte: to } } }),
       getFreshnessMeta(req.user!.tenantId, storeId),
@@ -1100,9 +1107,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       prisma.$queryRaw<{ day: Date; paymentType: string; total: unknown }[]>(
         storeId
           ? Prisma.sql`SELECT date_trunc('day', "paymentDate") AS day, "paymentType", SUM("value") AS total
-              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`
+              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND "storeId" = ${storeId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) ${semVendaCancelada('payments')} AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`
           : Prisma.sql`SELECT date_trunc('day', "paymentDate") AS day, "paymentType", SUM("value") AS total
-              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`,
+              FROM payments WHERE "tenantId" = ${req.user!.tenantId} AND ("kind" IS NULL OR "kind" IN ('venda', 'recebimento')) ${semVendaCancelada('payments')} AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`,
       ),
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
@@ -1142,7 +1149,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [pagForma, recebidosRow, saidasRows] = await Promise.all([
       prisma.$queryRaw<{ especie: string | null; paymentType: string | null; total: unknown }[]>(Prisma.sql`
         SELECT especie, "paymentType", SUM(value) AS total FROM payments
-        WHERE "tenantId" = ${req.user!.tenantId} ${loja} AND ("kind" IS NULL OR "kind" = 'venda')
+        WHERE "tenantId" = ${req.user!.tenantId} ${loja} AND ("kind" IS NULL OR "kind" = 'venda') ${semVendaCancelada('payments')}
           AND "paymentDate" >= ${from} AND "paymentDate" <= ${to} GROUP BY 1, 2`),
       prisma.$queryRaw<{ valor: unknown; qtd: bigint }[]>(Prisma.sql`
         SELECT COALESCE(SUM("receivedValue"), 0) AS valor, COUNT(*) AS qtd FROM receivables
@@ -1242,7 +1249,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const scope = { tenantId: req.user!.tenantId, ...(storeId ? { storeId } : {}) };
 
     const [pays, recs, payables, meta] = await Promise.all([
-      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 200 }),
+      prisma.payment.findMany({ where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ saleId: null }, { sale: { cancelled: false } }] }, select: { saleId: true, paymentType: true, value: true }, take: 5000 }), // v0.1.1: 200 cortava o total do dia
       prisma.receivable.findMany({ where: { ...scope, cancelled: false, receivedValue: { gt: 0 }, receivedDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, receivedValue: true }, take: 200 }),
       prisma.payable.findMany({ where: { ...scope, cancelled: false, paidValue: { gt: 0 }, paidDate: { gte: from, lte: to } }, select: { counterparty: true, description: true, paidValue: true }, take: 200 }),
       getFreshnessMeta(req.user!.tenantId, storeId),
@@ -1573,7 +1580,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         FROM receivables r WHERE r."tenantId" = ${tenantId} ${scopeSql('r')} AND r."cancelled" = false
           AND r."value" > r."receivedValue" AND r."dueDate" < ${hoje}
         GROUP BY 1 ORDER BY saldo DESC LIMIT 20`),
-      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] }, _sum: { value: true } }),
+      prisma.payment.groupBy({ by: ['paymentType'], where: { ...scope, paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO }, _sum: { value: true } }),
       buildForecast(tenantId, storeId, diasAteFim),
       getFreshnessMeta(tenantId, storeId),
     ]);
@@ -1656,7 +1663,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       // agrupa por ESPECIE (forma bruta): e o unico campo que separa TEF de maquininha avulsa
       prisma.payment.groupBy({
         by: ['especie', 'paymentType'],
-        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: from, lte: to }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] },
+        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: from, lte: to }, ...PAGAMENTO_VALIDO },
         _sum: { value: true },
         _count: true,
       }),
@@ -1833,7 +1840,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const [pixGroups, metaFresh] = await Promise.all([
       prisma.payment.groupBy({
         by: ['especie', 'paymentType'],
-        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: new Date(`${dia}T00:00:00Z`), lte: new Date(`${dia}T23:59:59Z`) }, OR: [{ kind: null }, { kind: { in: ['venda', 'recebimento'] } }] },
+        where: { tenantId, ...(storeId ? { storeId } : {}), paymentDate: { gte: new Date(`${dia}T00:00:00Z`), lte: new Date(`${dia}T23:59:59Z`) }, ...PAGAMENTO_VALIDO },
         _sum: { value: true }, _count: true,
       }),
       getFreshnessMeta(tenantId, storeId),
