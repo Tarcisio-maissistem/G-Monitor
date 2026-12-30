@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { periodoAnterior } from './periodoAnterior.js';
+import { agoraBR } from './horaBrasil.js';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { Errors } from '@gmonitor/shared';
@@ -158,7 +159,7 @@ async function lojaUnicaDe(tenantId: string): Promise<string | null> {
 
 // Sem from/to explicitos, o padrao e o mes atual (dia 1 ate hoje) — nao "ultimos 30 dias".
 function startOfCurrentMonth(): Date {
-  const now = new Date();
+  const now = agoraBR(); // mes de Brasilia, nao UTC (v0.1.1)
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
@@ -230,7 +231,6 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         { id: 'sales-summary', name: 'Resumo de Vendas' },
         { id: 'sales-by-payment', name: 'Vendas por Forma de Pagamento' },
         { id: 'abc-products', name: 'Curva ABC de Produtos' },
-        { id: 'dre-simplified', name: 'DRE Simplificado' },
         { id: 'stockout', name: 'Ruptura de Estoque' },
         { id: 'inadimplencia-aging', name: 'Inadimplencia (Aging)' },
         { id: 'operator-commission', name: 'Comissao por Operador' },
@@ -289,6 +289,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         where: {
           tenantId: req.user!.tenantId,
           sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD },
+          itemCancelled: false, // v0.1.1: item cancelado dentro da venda inflava a curva (auditoria 30/12)
           ...(storeId ? { storeId } : {}),
         },
         _sum: { totalValue: true, quantity: true },
@@ -582,7 +583,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/reports/dashboard/revenue-comparison', { preHandler: [requireAuth, requireCapability('reports.view')] }, cached('revenue-comparison', async (req) => {
     const query = revenueComparisonFilters.parse(req.query);
     const storeId = resolveStoreScope(req, query.storeId);
-    const now = new Date();
+    const now = agoraBR(); // dia/mes de Brasilia, nao UTC (v0.1.1)
     const year = now.getUTCFullYear();
 
     let rangeFrom: Date;
@@ -925,7 +926,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const goal = Number((tenant?.meta as Record<string, unknown> | undefined)?.monthlyGoal ?? 0);
     const achieved = Number(agg._sum.totalValue ?? 0);
     const totalDays = new Date(Date.UTC(query.year, query.month, 0)).getUTCDate();
-    const now = new Date();
+    const now = agoraBR(); // dia/mes de Brasilia, nao UTC (v0.1.1)
     const isCurrentMonth = now.getUTCFullYear() === query.year && now.getUTCMonth() + 1 === query.month;
     const isPastMonth = Date.UTC(query.year, query.month - 1, 1) < Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
     const elapsedDays = isCurrentMonth ? now.getUTCDate() : isPastMonth ? totalDays : 0;
@@ -1017,7 +1018,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const groups = await prisma.saleItem.groupBy({
       by: ['productCode'],
-      where: { tenantId, ...(storeId ? { storeId } : {}), sale: { saleDate: { gte: since }, ...SALE_OF_RECORD }, productCode: { not: null } },
+      where: { tenantId, ...(storeId ? { storeId } : {}), sale: { saleDate: { gte: since }, ...SALE_OF_RECORD }, itemCancelled: false, productCode: { not: null } },
       _sum: { quantity: true },
     });
     return new Map(groups.filter((g) => g.productCode).map((g) => [g.productCode as string, Number(g._sum.quantity ?? 0)]));
@@ -1330,7 +1331,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
 
     const items = await prisma.saleItem.groupBy({
       by: ['productCode', 'description'],
-      where: { tenantId: req.user!.tenantId, sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD }, ...(storeId ? { storeId } : {}) },
+      where: { tenantId: req.user!.tenantId, sale: { saleDate: { gte: from, lte: to }, ...SALE_OF_RECORD }, itemCancelled: false, ...(storeId ? { storeId } : {}) },
       _sum: { totalValue: true, quantity: true },
       orderBy: { _sum: { totalValue: 'desc' } },
       take: query.limit,
@@ -1405,7 +1406,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         AND trim(s."modelo") = '65' AND s."cancelled" = false AND s."saleDate" >= ${from} AND s."saleDate" <= ${to}`);
     // Cards da onda 1 (26/08, copiados do Gdoor Relatorios antigo): hoje x ontem sao dias de
     // CALENDARIO (nao dependem do filtro), dias trabalhados = dias distintos com venda no periodo.
-    const hojeIni = new Date(); hojeIni.setUTCHours(0, 0, 0, 0);
+    const hojeIni = agoraBR(); hojeIni.setUTCHours(0, 0, 0, 0);
     const ontemIni = new Date(hojeIni.getTime() - 86_400_000);
     const ontemFim = new Date(hojeIni.getTime() - 1);
     const [vendas, recebidoAgg, contasReceber, contasPagar, meta, nfceSemPv, vHoje, vOntem, diasDistintos, conferencia, ultimaVenda, canceladas] = await Promise.all([
@@ -1546,7 +1547,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const storeId = resolveStoreScope(req, query.storeId);
     const tenantId = req.user!.tenantId;
     const scope = { tenantId, ...(storeId ? { storeId } : {}) };
-    const hoje = new Date(); hoje.setUTCHours(0, 0, 0, 0);
+    const hoje = agoraBR(); hoje.setUTCHours(0, 0, 0, 0);
     const fimMes = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + 1, 0, 23, 59, 59));
     const diasAteFim = Math.max(1, Math.ceil((fimMes.getTime() - hoje.getTime()) / 86_400_000));
     const scopeSql = (a: string) => storeId ? Prisma.sql`AND ${Prisma.raw(a)}."storeId" = ${storeId}` : Prisma.empty;
@@ -1601,7 +1602,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const query = baseFilters.parse(req.query);
     const storeId = resolveStoreScope(req, query.storeId);
     const tenantId = req.user!.tenantId;
-    const hoje = new Date(); hoje.setUTCHours(0, 0, 0, 0);
+    const hoje = agoraBR(); hoje.setUTCHours(0, 0, 0, 0);
     const scopeSql = storeId ? Prisma.sql`AND r."storeId" = ${storeId}` : Prisma.empty;
     // so titulo VENCIDO e ainda em aberto (value > recebido, dueDate < hoje)
     const whereVencido = Prisma.sql`r."tenantId" = ${tenantId} ${scopeSql} AND r."cancelled" = false AND r."value" > r."receivedValue" AND r."dueDate" < ${hoje}`;
@@ -2212,7 +2213,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
 
-    const today = new Date();
+    const today = agoraBR();
     today.setUTCHours(0, 0, 0, 0);
     const days = new Map<string, { date: string; total: number; paid: number; pending: number; overdue: number }>();
     for (const r of rows) {
@@ -2247,7 +2248,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
       getFreshnessMeta(req.user!.tenantId, storeId),
     ]);
 
-    const today = new Date();
+    const today = agoraBR();
     today.setUTCHours(0, 0, 0, 0);
     const days = new Map<string, { date: string; total: number; paid: number; pending: number; overdue: number }>();
     for (const r of rows) {
@@ -2287,7 +2288,7 @@ function registerFinanceRoutes(app: FastifyInstance): void {
     table: 'payables' | 'receivables', settled: 'paidValue' | 'receivedValue', settledDate: 'paidDate' | 'receivedDate',
     p: { tenantId: string; storeId: string | null; from: Date; to: Date; status: 'paid' | 'pending' | 'overdue' | undefined; page: number; pageSize: number },
   ) {
-    const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+    const today = agoraBR(); today.setUTCHours(0, 0, 0, 0);
     const T = Prisma.raw(table);
     const V = Prisma.raw('"value"'), S = Prisma.raw(`"${settled}"`), SD = Prisma.raw(`"${settledDate}"`);
     const baseWhere = Prisma.sql`t."tenantId" = ${p.tenantId} ${p.storeId ? Prisma.sql`AND t."storeId" = ${p.storeId}` : Prisma.empty} AND t."cancelled" = false AND t."dueDate" >= ${p.from} AND t."dueDate" <= ${p.to}`;

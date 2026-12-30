@@ -17,9 +17,8 @@ export const NAV: NavItem[] = [
   // 25/09 (dono): Pagamentos virou aba do Financeiro; Produtos, Clientes, Sugestao Compras e
   // Alertas Estoque sairam do menu (sem cadastro de produto/custo sincronizado, as telas enganam).
   { label: 'Financeiro', path: '/financeiro', icon: '💰' },
-  // Fluxo de Caixa e DRE logo apos Financeiro (D18) — rotas entram em App.tsx na Fase 3.
+  // Fluxo de Caixa logo apos Financeiro (D18). DRE saiu do menu em 30/12/2026 (pedido do dono).
   { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: '💵' },
-  { label: 'DRE', path: '/dre', icon: '📑' },
   { label: 'A Receber', path: '/contas-receber', icon: '📥' },
   { label: 'A Pagar', path: '/contas-pagar', icon: '📤' },
   { label: 'Caixa', path: '/movimento-caixa', icon: '💼' },
