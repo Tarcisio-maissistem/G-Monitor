@@ -4,32 +4,39 @@ import { useRoute } from '../lib/router';
 import { TenantSelector } from './TenantSelector';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
+import { Guilloche, RelevoDefs } from './Guilloche';
+// v0.2.0: icones desenhados (lucide) no lugar de emoji — um traco so, mesmo peso em todo o menu
+import {
+  LayoutDashboard, Wallet, ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, Banknote, BookOpenText,
+  Calculator, Landmark, Users, BadgePercent, CalendarCheck, ChartColumn, Building2, Menu, Power, X,
+  type LucideIcon,
+} from 'lucide-react';
 
 interface NavItem {
   label: string;
   path: string;
-  icon: string;
+  icon: LucideIcon;
   superAdminOnly?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: '📊' },
+  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
   // 25/09 (dono): Pagamentos virou aba do Financeiro; Produtos, Clientes, Sugestao Compras e
   // Alertas Estoque sairam do menu (sem cadastro de produto/custo sincronizado, as telas enganam).
-  { label: 'Financeiro', path: '/financeiro', icon: '💰' },
+  { label: 'Financeiro', path: '/financeiro', icon: Wallet },
   // Fluxo de Caixa logo apos Financeiro (D18). DRE saiu do menu em 30/12/2026 (pedido do dono).
-  { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: '💵' },
-  { label: 'A Receber', path: '/contas-receber', icon: '📥' },
-  { label: 'A Pagar', path: '/contas-pagar', icon: '📤' },
-  { label: 'Caixa', path: '/movimento-caixa', icon: '💼' },
-  { label: 'Caixa Detalhado', path: '/caixa-detalhado', icon: '📒' },
-  { label: 'Conferência de Caixa', path: '/conferencia-caixa', icon: '🧮' },
-  { label: 'Conciliação', path: '/conciliacao', icon: '🏦' },
-  { label: 'Operadores', path: '/operadores', icon: '🧑‍💼' },
-  { label: 'Comissão', path: '/comissao', icon: '💎' },
-  { label: 'Fechamento', path: '/fechamento', icon: '📅' },
-  { label: 'Relatórios', path: '/relatorios', icon: '📈' },
-  { label: 'Empresas', path: '/empresas', icon: '🏢', superAdminOnly: true },
+  { label: 'Fluxo de Caixa', path: '/fluxo-caixa', icon: ArrowLeftRight },
+  { label: 'A Receber', path: '/contas-receber', icon: ArrowDownToLine },
+  { label: 'A Pagar', path: '/contas-pagar', icon: ArrowUpFromLine },
+  { label: 'Caixa', path: '/movimento-caixa', icon: Banknote },
+  { label: 'Caixa Detalhado', path: '/caixa-detalhado', icon: BookOpenText },
+  { label: 'Conferência de Caixa', path: '/conferencia-caixa', icon: Calculator },
+  { label: 'Conciliação', path: '/conciliacao', icon: Landmark },
+  { label: 'Operadores', path: '/operadores', icon: Users },
+  { label: 'Comissão', path: '/comissao', icon: BadgePercent },
+  { label: 'Fechamento', path: '/fechamento', icon: CalendarCheck },
+  { label: 'Relatórios', path: '/relatorios', icon: ChartColumn },
+  { label: 'Empresas', path: '/empresas', icon: Building2, superAdminOnly: true },
 ];
 
 function isActivePath(item: NavItem, path: string): boolean {
@@ -58,17 +65,18 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="gm-shell flex min-h-screen bg-slate-50">
+      <RelevoDefs />
       {/* Top bar do celular/tablet (abaixo de lg): hamburguer + titulo da rota + empresa +
           sino. Antes so existia um hamburguer flutuante; titulo e seletor de empresa
           ficavam escondidos dentro do drawer. */}
       <header className="lg:hidden fixed top-0 inset-x-0 h-12 z-40 bg-slate-900 text-white flex items-center gap-1 px-2 shadow-md">
         <button
           onClick={() => setMobileOpen(true)}
-          className="shrink-0 rounded-lg p-2 hover:bg-slate-800 text-lg leading-none"
+          className="shrink-0 rounded-lg p-2 hover:bg-slate-800 leading-none"
           aria-label="Abrir menu"
         >
-          ☰
+          <Menu size={20} aria-hidden />
         </button>
         <h1 className="flex-1 min-w-0 truncate text-sm font-semibold">{routeTitle(path)}</h1>
         <TenantSelector compact />
@@ -78,9 +86,9 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           onClick={logout}
           aria-label="Sair"
           title="Sair"
-          className="shrink-0 rounded-lg p-2 hover:bg-slate-800 text-base leading-none"
+          className="shrink-0 rounded-lg p-2 hover:bg-slate-800 leading-none"
         >
-          ⏻
+          <Power size={18} aria-hidden />
         </button>
       </header>
 
@@ -97,16 +105,18 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="px-5 py-4 border-b border-slate-700 flex items-center justify-between">
-          <h1 className="text-lg font-bold gm-brand">G-Monitor</h1>
-          <div className="flex items-center gap-1">
+        <div className="relative overflow-hidden px-5 py-4 border-b border-slate-700 flex items-center justify-between">
+          {/* faixa de guilhoche atras da marca — assinatura do visual "cedula" */}
+          <Guilloche variante="faixa" className="gm-guilloche absolute inset-0 w-full h-full" />
+          <h1 className="relative text-lg font-bold gm-brand gm-titulo">G-Monitor</h1>
+          <div className="relative flex items-center gap-1">
             {/* No celular o sino/tema ja estao na top bar — evita duplicar ao abrir o menu */}
             <div className="hidden lg:flex items-center">
               <ThemeToggle />
               <NotificationBell />
             </div>
-            <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-white text-xl leading-none" aria-label="Fechar menu">
-              ×
+            <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-white p-1 leading-none" aria-label="Fechar menu">
+              <X size={20} aria-hidden />
             </button>
           </div>
         </div>
@@ -114,19 +124,18 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         <div className="hidden lg:block">
           <TenantSelector />
         </div>
-        <nav className="flex-1 py-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 py-3 space-y-0.5 overflow-y-auto">
           {NAV.filter((item) => !item.superAdminOnly || user?.isSuperAdmin).map((item) => (
             <button
               key={item.path}
               onClick={() => go(item.path)}
-              className={`w-full text-left px-5 py-2 text-sm transition-colors ${
-                isActivePath(item, path)
-                  ? 'bg-slate-800 text-white border-l-4 border-blue-500'
-                  : 'text-slate-300 hover:bg-slate-800'
+              aria-current={isActivePath(item, path) ? 'page' : undefined}
+              className={`gm-nav w-[calc(100%-1rem)] mx-2 flex items-center gap-2.5 rounded-lg text-left px-3 py-2 text-sm transition-colors ${
+                isActivePath(item, path) ? 'gm-nav-ativo text-white font-semibold' : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              <span className="mr-2">{item.icon}</span>
-              {item.label}
+              <item.icon size={17} strokeWidth={1.75} aria-hidden className="shrink-0" />
+              <span className="truncate">{item.label}</span>
             </button>
           ))}
         </nav>
@@ -139,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
             onClick={logout}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-sm font-medium transition-colors"
           >
-            <span aria-hidden>⏻</span> Sair
+            <Power size={15} aria-hidden /> Sair
           </button>
         </div>
       </aside>

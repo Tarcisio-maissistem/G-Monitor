@@ -1,3 +1,4 @@
+import { Sun, Moon } from 'lucide-react';
 import { useState } from 'react';
 import { getTheme, applyTheme, type Theme } from '../lib/theme';
 
@@ -15,9 +16,9 @@ export function ThemeToggle({ className = '' }: { className?: string }): JSX.Ele
       onClick={toggle}
       className={`rounded-lg p-2 hover:bg-slate-800 text-slate-300 leading-none ${className}`}
       aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-      title={theme === 'dark' ? 'Tema claro (creme)' : 'Tema escuro'}
+      title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      {theme === 'dark' ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
     </button>
   );
 }

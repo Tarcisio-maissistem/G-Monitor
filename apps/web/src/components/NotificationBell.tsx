@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 // Sino de notificacoes — hoje so mostra autocadastro de empresa aguardando aprovacao
 // (signup_pending), mas o backend ja devolve qualquer Notification do usuario/tenant.
 // Pedido do dono 24/08: alerta pra ele aprovar uma empresa nova cadastrada pelo login.
@@ -64,7 +65,7 @@ export function NotificationBell({ align = 'left' }: { align?: 'left' | 'right' 
         className="relative p-2 rounded-lg hover:bg-slate-800 text-slate-300"
         aria-label="Notificações"
       >
-        🔔
+        <Bell size={17} aria-hidden />
         {unread > 0 && (
           <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] leading-none rounded-full min-w-[16px] h-4 flex items-center justify-center px-1">
             {unread > 9 ? '9+' : unread}
