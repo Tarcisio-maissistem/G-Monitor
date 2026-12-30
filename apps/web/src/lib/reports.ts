@@ -215,6 +215,8 @@ export interface SellerRow { seller: string | null; vendas: number; total: numbe
 export interface SellerRankingResponse {
   data: SellerRow[];
   cobertura: number; // 0-1: fracao do faturamento com vendedor identificado
+  // periodo usado na comparacao da seta ▲▼ (mesmo numero de dias, imediatamente antes) — v0.1.1
+  periodoAnterior?: { from: string; to: string };
 }
 
 // ---------- GET /api/reports/cash-conference (D20) ----------

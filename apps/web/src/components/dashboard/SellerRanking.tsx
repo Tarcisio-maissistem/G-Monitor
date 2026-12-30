@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { formatBRL, formatInt, formatPct } from '../../lib/masks';
+import { formatBRL, formatBrDate, formatInt, formatPct } from '../../lib/masks';
 import type { SellerRankingResponse, SellerRow2 } from '../../lib/reports';
 
 // Ranking por VENDEDOR (VENDAS.VENDEDOR), não pelo operador de caixa — decisão do dono
@@ -14,6 +14,10 @@ export function SellerRanking({ from, to, storeId }: { from: string; to: string;
   });
   const rows = q.data?.data ?? [];
   const maxTotal = rows[0]?.total ?? 0;
+  // v0.1.1 (30/12/2026): diz com QUAL periodo a seta ▲▼ compara — duvida real de cliente
+  // ("por que 0% esta verde?"). O servidor ja devolvia periodoAnterior; a tela nao mostrava.
+  const ant = q.data?.periodoAnterior;
+  const comparadoCom = ant ? `${formatBrDate(ant.from)} a ${formatBrDate(ant.to)}` : '';
 
   return (
     <section className="bg-white rounded-xl shadow-sm border p-5">
@@ -23,6 +27,10 @@ export function SellerRanking({ from, to, storeId }: { from: string; to: string;
           <span className="text-[11px] text-slate-400">{formatPct(q.data.cobertura * 100, 0)} com vendedor</span>
         )}
       </div>
+      {/* legenda fixa (vale no celular, onde nao existe "passar o mouse") */}
+      {comparadoCom && rows.length > 0 && (
+        <p className="-mt-3 mb-4 text-[11px] text-slate-400">▲▼ variação em relação a {comparadoCom}</p>
+      )}
 
       {q.isLoading ? (
         <div className="text-slate-400 text-sm py-4">Carregando...</div>
@@ -37,7 +45,11 @@ export function SellerRanking({ from, to, storeId }: { from: string; to: string;
                 <span className="flex-1 min-w-0 truncate text-slate-700 font-medium">{r.seller}</span>
                 {/* variacao vs periodo anterior de mesmo tamanho (doc do dono, Parte 4) */}
                 {r.variacaoPct !== null && (
-                  <span className={`text-[11px] shrink-0 ${r.variacaoPct >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{r.variacaoPct >= 0 ? '▲' : '▼'}{Math.abs(r.variacaoPct).toFixed(0)}%</span>
+                  <span
+                    // ao passar o mouse: periodo comparado + quanto o vendedor tinha vendido nele
+                    title={comparadoCom ? `Comparado com ${comparadoCom}: vendeu ${formatBRL(r.totalAnterior)} naquele período` : undefined}
+                    className={`text-[11px] shrink-0 ${comparadoCom ? 'cursor-help' : ''} ${r.variacaoPct >= 0 ? 'text-emerald-700' : 'text-red-700'}`}
+                  >{r.variacaoPct >= 0 ? '▲' : '▼'}{Math.abs(r.variacaoPct).toFixed(0)}%</span>
                 )}
                 <span className="text-slate-800 font-semibold w-24 text-right shrink-0">{formatBRL(r.total)}</span>
               </div>
