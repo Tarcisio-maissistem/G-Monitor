@@ -231,7 +231,9 @@ export function DashboardPage(): JSX.Element {
       {/* Formas de pagamento: lista colorida por forma + pizza (agregado por forma canônica,
           cada barra com sua cor — pedido do dono 26/08). */}
       <section className="bg-white rounded-xl shadow-sm border p-5 min-w-0">
-        <h3 className="font-semibold text-slate-700 mb-4">Formas de Pagamento</h3>
+        <h3 className="font-semibold text-slate-700">Formas de Pagamento</h3>
+        {/* v0.2.3: so pagamentos de pre-venda (decisao do dono 30/12) */}
+        <p className="text-xs text-slate-500 mb-4">Pagamentos das pré-vendas (PV). Não inclui NFC-e direta, NF-e nem recebimento de contas.</p>
         <QueryState query={payments} empty={payments.data && payments.data.data.byKind.length === 0 ? `Nenhum pagamento em ${mesLabel}.` : undefined}>
           {payments.data && payments.data.data.byKind.length > 0 && (
             <div className={`grid sm:grid-cols-2 gap-4 items-center ${t?.documentos ? 'lg:grid-cols-1 xl:grid-cols-2' : ''}`}>

@@ -340,7 +340,11 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
           tenantId: req.user!.tenantId,
           paymentDate: { gte: from, lte: to },
           ...(storeId ? { storeId } : {}),
-          ...PAGAMENTO_VALIDO,
+          // v0.1.5 (30/12/2026) — decisao do dono: a forma de pagamento OFICIAL e a da pre-venda.
+          // Este cartao (so o Dashboard usa esta rota) conta apenas pagamento de PV nao cancelado:
+          // ficam fora NFC-e direta, NF-e e recebimento de conta (saleId nulo). O GDOOR manda
+          // MODELO como CHAR(8) com espacos, por isso startsWith. Caixa/Fluxo/Conferencia NAO mudam.
+          AND: [ENTRADA_DE_CAIXA, { sale: { cancelled: false, modelo: { startsWith: 'PV' } } }],
         },
         _sum: { value: true },
         _count: true,
