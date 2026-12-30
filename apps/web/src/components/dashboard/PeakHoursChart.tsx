@@ -1,3 +1,4 @@
+import { Timer } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
@@ -42,7 +43,7 @@ export function PeakHoursChart({ storeId }: { storeId?: string }): JSX.Element {
         <div className="h-56 flex items-center justify-center text-slate-400 text-sm">Carregando...</div>
       ) : q.data?.semDado ? (
         <div className="h-56 flex flex-col items-center justify-center text-center text-slate-400 text-sm px-4">
-          <span className="text-2xl mb-2">⏱️</span>
+          <Timer size={24} className="mb-2" aria-hidden />
           Ainda sem hora nas vendas. O gráfico enche conforme o agente novo sincroniza (a partir de hoje).
         </div>
       ) : (

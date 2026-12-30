@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { formatBRL, formatInt, formatBrDate } from '../../lib/masks';
@@ -20,7 +21,7 @@ export function CobrancasSemVenda({ range }: { range: DateRange }): JSX.Element 
   if (d.total === 0) {
     return (
       <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-lg text-sm">
-        ✓ Nenhuma cobrança sem venda no período — as {formatInt(d.transacoesNoPeriodo)} transações da maquininha viraram venda.
+        <Check size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> Nenhuma cobrança sem venda no período — as {formatInt(d.transacoesNoPeriodo)} transações da maquininha viraram venda.
       </div>
     );
   }

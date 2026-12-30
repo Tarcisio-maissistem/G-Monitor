@@ -17,7 +17,7 @@ export function WeekdayChart({ from, to }: { from: string; to: string }): JSX.El
   const vazio = !q.isLoading && data.every((d) => d.totalQtd === 0);
 
   return (
-    <section className="bg-white rounded-xl shadow-sm border p-5">
+    <section className="bg-white rounded-xl shadow-sm border p-5 flex flex-col">
       <div className="mb-4">
         <h3 className="font-semibold text-slate-700">Dia da Semana</h3>
         <p className="text-xs text-slate-500">
@@ -29,7 +29,7 @@ export function WeekdayChart({ from, to }: { from: string; to: string }): JSX.El
       ) : vazio ? (
         <div className="h-56 flex items-center justify-center text-slate-400 text-sm">Nenhuma venda no período.</div>
       ) : (
-        <ResponsiveContainer width="100%" height={224}>
+        <div className="flex-1 min-h-[224px]"><ResponsiveContainer width="100%" height="100%" minHeight={224}>
           <BarChart data={data}>
             <XAxis dataKey="curto" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} width={44} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
@@ -40,7 +40,7 @@ export function WeekdayChart({ from, to }: { from: string; to: string }): JSX.El
               ))}
             </Bar>
           </BarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer></div>
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { Check, Lock, TriangleAlert } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -135,7 +136,7 @@ export function ExtratoConciliacao({ range }: { range: DateRange }): JSX.Element
           )}
 
           {res.problemas.length === 0 ? (
-            <p className="text-sm text-emerald-700">✓ Tudo casado no período — nenhuma transação sobrando de nenhum lado.</p>
+            <p className="text-sm text-emerald-700"><Check size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> Tudo casado no período — nenhuma transação sobrando de nenhum lado.</p>
           ) : (
             <div>
               <div className="text-xs font-medium text-slate-600 mb-2">O que não bateu</div>
@@ -225,8 +226,8 @@ function CredencialGetcard({ atual, onSaved }: { atual: { user: string | null; t
     return (
       <div className="flex items-center gap-2 text-xs text-slate-500">
         {atual?.temSenha
-          ? <>🔒 Portal conectado como <span className="font-medium text-slate-700">{atual.user}</span> · senha guardada cifrada</>
-          : <>⚠ Portal ainda não conectado</>}
+          ? <><Lock size={12} className="inline -mt-0.5 shrink-0" aria-hidden /> Portal conectado como <span className="font-medium text-slate-700">{atual.user}</span> · senha guardada cifrada</>
+          : <><TriangleAlert size={12} className="inline -mt-0.5 shrink-0" aria-hidden /> Portal ainda não conectado</>}
         <button onClick={() => { setUser(atual?.user ?? ''); setAberto(true); }} className="text-blue-600 hover:underline">
           {atual?.temSenha ? 'trocar' : 'conectar'}
         </button>

@@ -1,3 +1,4 @@
+import { Construction } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useEffect, useState } from 'react';
 import { useAuthStore, tenantLembrado, lembrarTenant } from './stores/authStore';
 import { useRoute, matchRoute } from './lib/router';
@@ -139,7 +140,7 @@ function renderPage(path: string, isSuperAdmin: boolean): JSX.Element {
 function ComingSoon({ label }: { label: string }): JSX.Element {
   return (
     <div className="p-12 text-center text-slate-400">
-      <div className="text-4xl mb-3">🚧</div>
+      <div className="mb-3 flex justify-center"><Construction size={36} aria-hidden /></div>
       <div className="text-lg font-medium text-slate-600">{label} ainda não está ligado ao backend.</div>
       <div className="text-sm mt-1">A tela já existe, falta a API por trás.</div>
     </div>

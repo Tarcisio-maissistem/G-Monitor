@@ -1,3 +1,4 @@
+import { CircleX } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import type { ReactNode } from 'react';
 import { Spinner } from '../Spinner';
 
@@ -13,7 +14,7 @@ export function LoadingBox({ text = 'Carregando...', className = '' }: { text?: 
 // "Sem dados no periodo" silencioso — criterio de pronto do D18: erro renderizado.
 export function ErrorBox({ error, className = '' }: { error: unknown; className?: string }): JSX.Element {
   const msg = error instanceof Error ? error.message : typeof error === 'string' ? error : 'Erro ao carregar';
-  return <div className={`text-red-700 text-sm bg-red-50 border border-red-200 rounded-lg p-3 ${className}`}>⛔ {msg}</div>;
+  return <div className={`text-red-700 text-sm bg-red-50 border border-red-200 rounded-lg p-3 ${className}`}><CircleX size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> {msg}</div>;
 }
 
 export function EmptyBox({ text = 'Sem dados no período.', className = '' }: { text?: string; className?: string }): JSX.Element {

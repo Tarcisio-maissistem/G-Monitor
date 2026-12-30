@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -65,7 +66,7 @@ export function ConferenciaCaixaPage(): JSX.Element {
                     <tr key={dd.dia} className="border-b border-slate-50">
                       <td className="py-1.5">
                         {formatBrDate(dd.dia)}
-                        {dd.caixaAberto && <span className="ml-1 text-amber-600" title="Um caixa do dia não foi fechado — a falta está exagerada">⚠</span>}
+                        {dd.caixaAberto && <span className="ml-1 text-amber-600" title="Um caixa do dia não foi fechado — a falta está exagerada"><TriangleAlert size={14} className="inline -mt-0.5 shrink-0" aria-hidden /></span>}
                       </td>
                       <td className="py-1.5 text-right text-slate-500">{dd.caixas}</td>
                       <td className="py-1.5 text-right">{formatBRL(dd.esperado)}</td>

@@ -2,81 +2,239 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+/* ─── Visual "cedula" v0.2.0 (30/12/2026) ─────────────────────────────────────
+   O app inteiro usa classes fixas do Tailwind (bg-white, bg-slate-50, text-slate-*).
+   Este bloco REDEFINE o que elas significam por tema ([data-theme] vence a utility).
+   Mundo: papel-moeda. Fundo azul-petroleo (tinta de cedula) no escuro — padrao —
+   e papel de seguranca verde-claro no claro. Cartoes em camadas com fio de luz no
+   topo e sombra deslocada; numeros em Clarendon com relevo de gravura; guilhoche
+   (components/Guilloche.tsx) e a unica textura. Regua de cores dos relatorios
+   intacta: verde entrada, vermelho saida, amarelo alerta, azul total. Marca = laranja. */
+
+:root {
+  color-scheme: dark;
+  --gm-fonte: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gm-fonte-valor: 'Besley Variable', Georgia, 'Times New Roman', serif;
+  --gm-laranja: #ff8a00;        /* tinta de destaque (marca Gdoor) */
+  --gm-laranja-claro: #ffa94d;  /* texto/realce sobre fundo escuro */
+  --gm-laranja-botao: #c8500a;  /* fundo de botao: branco por cima da 4.9:1 */
+  --gm-laranja-fundo: #a83f06;
+  /* menu e barra superior: iguais nos dois temas, de proposito */
+  --gm-menu: #04141a; --gm-menu-2: #0b2630; --gm-menu-borda: #163842;
+}
+:root[data-theme='dark'] {
+  --gm-fundo: #071b21; --gm-cartao: #0e2a31; --gm-cartao-luz: #133641; --gm-sub: #0a2228; --gm-realce: #17404b;
+  --gm-borda: #21505b; --gm-texto: #ecf4ef; --gm-texto-2: #c9dad5; --gm-texto-3: #9db6b2; --gm-texto-4: #86a09d;
+  --gm-linha: rgba(124, 196, 190, .07);   /* trama do fundo */
+  --gm-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.45), 0 14px 24px -16px rgba(0,0,0,.85);
+  --gm-sombra-alta: inset 0 1px 0 rgba(255,255,255,.10), 0 2px 0 rgba(0,0,0,.45), 0 22px 30px -16px rgba(0,0,0,.9);
+  --gm-gravura: 0 1px 0 rgba(0,0,0,.8), 0 2px 3px rgba(0,0,0,.5), 0 -1px 0 rgba(255,255,255,.18);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --gm-fundo: #d9e6d9; --gm-cartao: #f1f8f0; --gm-cartao-luz: #fafdf9; --gm-sub: #e4efe3; --gm-realce: #d3e2d2;
+  --gm-borda: #b7ccb7; --gm-texto: #10302d; --gm-texto-2: #2b4a45; --gm-texto-3: #4a665f; --gm-texto-4: #4e6961;
+  --gm-linha: rgba(16, 78, 70, .08);
+  --gm-sombra: inset 0 1px 0 #ffffff, 0 1px 0 rgba(16,48,45,.14), 0 14px 22px -16px rgba(16,48,45,.45);
+  --gm-sombra-alta: inset 0 1px 0 #ffffff, 0 2px 0 rgba(16,48,45,.16), 0 22px 28px -16px rgba(16,48,45,.5);
+  --gm-gravura: 0 1px 0 rgba(255,255,255,.9), 0 -1px 0 rgba(16,48,45,.14);
 }
 
-/* ─── Tema (26/08) ────────────────────────────────────────────────────────────
-   O app inteiro foi escrito com classes fixas (bg-white, bg-slate-50, text-slate-*).
-   Em vez de trocar ~700 usos em 22 telas, este bloco REDEFINE o que essas classes
-   significam por tema — o seletor [data-theme] tem especificidade maior que a
-   utility do Tailwind, entao vence. Escuro e o padrao (pedido do dono); claro e
-   CREME (nunca branco puro). Sidebar/top bar ja sao bg-slate-900, ficam iguais nos
-   dois temas de proposito. Trocar de tema = mudar data-theme no <html> (lib/theme.ts). */
+body { font-family: var(--gm-fonte); background-color: var(--gm-fundo); color: var(--gm-texto-2); }
 
-:root { color-scheme: dark; }
-:root[data-theme='light'] { color-scheme: light; }
+/* ---- superficies ---- */
+:root[data-theme] .bg-white { background-color: var(--gm-cartao) !important; }
+:root[data-theme] .bg-slate-50 { background-color: var(--gm-sub) !important; }
+:root[data-theme] .bg-slate-100 { background-color: var(--gm-realce) !important; }
+:root[data-theme] .bg-slate-200 { background-color: var(--gm-borda) !important; }
+:root[data-theme] .hover\:bg-slate-50:hover,
+:root[data-theme] .hover\:bg-slate-100:hover { background-color: var(--gm-realce) !important; }
+:root[data-theme] .border-slate-200, :root[data-theme] .border-slate-300 { border-color: var(--gm-borda) !important; }
+:root[data-theme] .border { border-color: var(--gm-borda); }
+:root[data-theme] .divide-y > * + * { border-color: var(--gm-borda); }
 
-/* ---- ESCURO (padrao) ---- */
-:root[data-theme='dark'] body { background-color: #0b1220; color: #c3cad6; }
-
-:root[data-theme='dark'] .bg-white { background-color: #1a2231 !important; }
-:root[data-theme='dark'] .bg-slate-50 { background-color: #141c2b !important; }
-:root[data-theme='dark'] .bg-slate-100 { background-color: #202a3b !important; }
-:root[data-theme='dark'] .hover\:bg-slate-50:hover { background-color: #202a3b !important; }
-:root[data-theme='dark'] .hover\:bg-slate-100:hover { background-color: #26324a !important; }
-
-:root[data-theme='dark'] .border-slate-200 { border-color: #2b3648 !important; }
-:root[data-theme='dark'] .border { border-color: #2b3648; }
-:root[data-theme='dark'] .divide-y > * + * { border-color: #2b3648; }
-
-:root[data-theme='dark'] .text-slate-900,
-:root[data-theme='dark'] .text-slate-800,
-:root[data-theme='dark'] .text-slate-700 { color: #e5e9f0 !important; }
-:root[data-theme='dark'] .text-slate-600 { color: #c3cad6 !important; }
-:root[data-theme='dark'] .text-slate-500 { color: #94a1b5 !important; }
-:root[data-theme='dark'] .text-slate-400 { color: #7b869a !important; }
-:root[data-theme='dark'] .text-slate-300 { color: #aab3c4 !important; }
-:root[data-theme='dark'] input, :root[data-theme='dark'] select {
-  background-color: #141c2b; border-color: #2b3648; color: #e5e9f0;
+/* fundo da area de trabalho: trama fina ondulada (papel de seguranca), presa a tela */
+:root[data-theme] .gm-shell {
+  background-color: var(--gm-fundo) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='28'%3E%3Cpath d='M0 14c20-16 60-16 80 0s60 16 80 0' fill='none' stroke='%237cc4be' stroke-opacity='.075' stroke-width='1'/%3E%3Cpath d='M0 14c20 16 60 16 80 0s60-16 80 0' fill='none' stroke='%237cc4be' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E");
+  background-attachment: fixed;
 }
-:root[data-theme='dark'] ::placeholder { color: #6b7688; }
+:root[data-theme='light'] .gm-shell {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='28'%3E%3Cpath d='M0 14c20-16 60-16 80 0s60 16 80 0' fill='none' stroke='%23104e46' stroke-opacity='.09' stroke-width='1'/%3E%3Cpath d='M0 14c20 16 60 16 80 0s60-16 80 0' fill='none' stroke='%23104e46' stroke-opacity='.06' stroke-width='1'/%3E%3C/svg%3E");
+}
 
-/* tints -50 viram alpha-branco sutil no escuro; texto de acento clareia pra ler no escuro */
-:root[data-theme='dark'] .bg-emerald-50 { background-color: rgba(16,185,129,.14) !important; }
-:root[data-theme='dark'] .bg-blue-50   { background-color: rgba(59,130,246,.16) !important; }
-:root[data-theme='dark'] .bg-red-50    { background-color: rgba(239,68,68,.15) !important; }
-:root[data-theme='dark'] .bg-amber-50  { background-color: rgba(245,158,11,.15) !important; }
-:root[data-theme='dark'] .bg-orange-50 { background-color: rgba(249,115,22,.15) !important; }
-:root[data-theme='dark'] .bg-green-50  { background-color: rgba(16,185,129,.14) !important; }
-:root[data-theme='dark'] .bg-slate-200 { background-color: #2b3648 !important; }
-:root[data-theme='dark'] .text-emerald-700,:root[data-theme='dark'] .text-emerald-800 { color: #4ade80 !important; }
-:root[data-theme='dark'] .text-blue-700,:root[data-theme='dark'] .text-blue-800 { color: #7cb0ff !important; }
-:root[data-theme='dark'] .text-red-700,:root[data-theme='dark'] .text-red-800,:root[data-theme='dark'] .text-red-600 { color: #f87171 !important; }
-:root[data-theme='dark'] .text-amber-700,:root[data-theme='dark'] .text-amber-800,:root[data-theme='dark'] .text-amber-900 { color: #fbbf24 !important; }
+/* cartao = folha em camada: degrade leve, fio de luz no topo, sombra deslocada e suave */
+:root[data-theme] .bg-white.shadow,
+:root[data-theme] .bg-white.shadow-sm,
+:root[data-theme] .bg-white.shadow-md {
+  background-image: linear-gradient(180deg, var(--gm-cartao-luz) 0, var(--gm-cartao) 56px);
+  border: 1px solid var(--gm-borda);
+  box-shadow: var(--gm-sombra) !important;
+}
+:root[data-theme] .bg-white.shadow-lg,
+:root[data-theme] .bg-white.shadow-xl { border: 1px solid var(--gm-borda); box-shadow: var(--gm-sombra-alta) !important; }
+/* cartao clicavel sobe um degrau */
+:root[data-theme] button.bg-white.shadow, :root[data-theme] .bg-white.hover\:shadow-md { transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1); }
+:root[data-theme] button.bg-white.shadow:hover, :root[data-theme] .bg-white.hover\:shadow-md:hover { transform: translateY(-2px); box-shadow: var(--gm-sombra-alta) !important; }
+:root[data-theme] button.bg-white.shadow:active { transform: translateY(0); }
+
+/* ---- texto ---- */
+:root[data-theme] .text-slate-900, :root[data-theme] .text-slate-800, :root[data-theme] .text-slate-700 { color: var(--gm-texto) !important; }
+:root[data-theme] .text-slate-600 { color: var(--gm-texto-2) !important; }
+:root[data-theme] .text-slate-500 { color: var(--gm-texto-3) !important; }
+:root[data-theme] .text-slate-400 { color: var(--gm-texto-4) !important; }
+:root[data-theme='dark'] .text-slate-300 { color: #b5c9c5 !important; }
+
+/* numeros e titulos: Clarendon com relevo de gravura (luz em cima, sombra embaixo) */
+.gm-valor, .gm-titulo, h2.font-bold, h1.font-bold, h3.font-semibold, h3.font-bold,
+.text-2xl.font-bold, .text-3xl.font-bold, .text-xl.font-bold, .text-2xl.font-semibold, .text-3xl.font-semibold {
+  font-family: var(--gm-fonte-valor);
+  font-variant-numeric: lining-nums; /* sem tabular: o zero tabular da Besley sai fino */
+  letter-spacing: -0.012em;
+  text-shadow: var(--gm-gravura);
+}
+h2, h3 { text-wrap: balance; }
+/* celular: valor de 7 digitos cabe em uma linha no cartao de meia largura */
+@media (max-width: 639px) {
+  .gm-kpi .gm-valor.text-xl, .gm-kpi .gm-valor.text-lg { font-size: 1rem; line-height: 1.5rem; letter-spacing: -0.025em; }
+  /* principal ocupa a linha toda; se sobrar um cartao sozinho no fim, ele tambem */
+  .gm-kpi-destaque:first-child ~ .gm-kpi:last-child:nth-child(even) { grid-column: span 2; }
+}
+table, .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
+
+/* guilhoche: cor de tinta de destaque, bem discreta */
+.gm-guilloche { color: var(--gm-laranja); opacity: .30; }
+:root[data-theme='light'] .gm-kpi .gm-guilloche { color: #b45309; opacity: .28; }
+
+/* ---- campos ---- */
+:root[data-theme] input, :root[data-theme] select, :root[data-theme] textarea {
+  background-color: var(--gm-sub); border-color: var(--gm-borda); color: var(--gm-texto);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.22);
+  caret-color: var(--gm-laranja);
+}
+:root[data-theme='light'] input, :root[data-theme='light'] select, :root[data-theme='light'] textarea {
+  background-color: var(--gm-cartao-luz); box-shadow: inset 0 1px 2px rgba(16,48,45,.12);
+}
+:root[data-theme] input[type='checkbox'], :root[data-theme] input[type='radio'] { box-shadow: none; accent-color: var(--gm-laranja-botao); }
+:root[data-theme='dark'] ::placeholder { color: #7f9a97; }
+:root[data-theme='light'] ::placeholder { color: #5a746c; }
+
+/* ---- regua de cores: tons -50 viram veu no escuro; texto de acento clareia ---- */
+:root[data-theme='dark'] .bg-emerald-50, :root[data-theme='dark'] .bg-green-50 { background-color: rgba(16,185,129,.15) !important; }
+:root[data-theme='dark'] .bg-blue-50   { background-color: rgba(59,130,246,.17) !important; }
+:root[data-theme='dark'] .bg-red-50    { background-color: rgba(239,68,68,.16) !important; }
+:root[data-theme='dark'] .bg-amber-50  { background-color: rgba(245,158,11,.16) !important; }
+:root[data-theme='dark'] .bg-orange-50 { background-color: rgba(249,115,22,.16) !important; }
+:root[data-theme='dark'] .text-emerald-700, :root[data-theme='dark'] .text-emerald-800, :root[data-theme='dark'] .text-green-700 { color: #4ade80 !important; }
+:root[data-theme='dark'] .text-blue-700, :root[data-theme='dark'] .text-blue-800 { color: #7cb0ff !important; }
+:root[data-theme='dark'] .text-red-700, :root[data-theme='dark'] .text-red-800, :root[data-theme='dark'] .text-red-600 { color: #f87171 !important; }
+:root[data-theme='dark'] .text-amber-700, :root[data-theme='dark'] .text-amber-800, :root[data-theme='dark'] .text-amber-900 { color: #fbbf24 !important; }
 :root[data-theme='dark'] .text-orange-800 { color: #fb923c !important; }
-:root[data-theme='dark'] .text-green-700 { color: #4ade80 !important; }
 
-/* ---- CLARO = CREME (nunca branco puro) ---- */
-:root[data-theme='light'] body { background-color: #ece7db; color: #3f3a30; }
-:root[data-theme='light'] .bg-white { background-color: #faf7f0 !important; }
-:root[data-theme='light'] .bg-slate-50 { background-color: #f1ece0 !important; }
-:root[data-theme='light'] .bg-slate-100 { background-color: #e9e3d4 !important; }
-:root[data-theme='light'] .hover\:bg-slate-50:hover { background-color: #efe9dc !important; }
-:root[data-theme='light'] .border-slate-200 { border-color: #ddd5c4 !important; }
-:root[data-theme='light'] .border { border-color: #e0d8c8; }
+/* tons -100 e bordas -200/-300 (selos, avisos): no escuro viram veu da propria cor — antes ficavam
+   pastel claro com texto claro por cima (ilegivel). Azul-ceu e roxo entram na mesma regra. */
+:root[data-theme='dark'] .bg-emerald-100 { background-color: rgba(16,185,129,.22) !important; }
+:root[data-theme='dark'] .bg-red-100     { background-color: rgba(239,68,68,.24) !important; }
+:root[data-theme='dark'] .bg-amber-100   { background-color: rgba(245,158,11,.24) !important; }
+:root[data-theme='dark'] .bg-orange-100  { background-color: rgba(249,115,22,.24) !important; }
+:root[data-theme='dark'] .bg-blue-100    { background-color: rgba(59,130,246,.26) !important; }
+:root[data-theme='dark'] .bg-sky-50      { background-color: rgba(56,189,248,.14) !important; }
+:root[data-theme='dark'] .bg-purple-100  { background-color: rgba(168,85,247,.22) !important; }
+:root[data-theme='dark'] .border-emerald-200 { border-color: rgba(16,185,129,.40) !important; }
+:root[data-theme='dark'] .border-red-200, :root[data-theme='dark'] .border-red-300 { border-color: rgba(239,68,68,.45) !important; }
+:root[data-theme='dark'] .border-amber-200, :root[data-theme='dark'] .border-amber-300 { border-color: rgba(245,158,11,.45) !important; }
+:root[data-theme='dark'] .border-orange-200 { border-color: rgba(249,115,22,.45) !important; }
+:root[data-theme='dark'] .border-blue-200 { border-color: rgba(59,130,246,.45) !important; }
+:root[data-theme='dark'] .border-sky-200 { border-color: rgba(56,189,248,.40) !important; }
+:root[data-theme='dark'] .border-purple-200 { border-color: rgba(168,85,247,.40) !important; }
+:root[data-theme='dark'] .text-emerald-900, :root[data-theme='dark'] .text-emerald-600 { color: #6ee7a8 !important; }
+:root[data-theme='dark'] .text-red-900 { color: #fca5a5 !important; }
+:root[data-theme='dark'] .text-blue-900 { color: #a9c9ff !important; }
+:root[data-theme='dark'] .text-amber-600 { color: #fbbf24 !important; }
+:root[data-theme='dark'] .text-orange-700 { color: #fdba74 !important; }
+:root[data-theme='dark'] .text-sky-900 { color: #a5dcf7 !important; }
+:root[data-theme='dark'] .text-purple-700, :root[data-theme='dark'] .text-purple-800, :root[data-theme='dark'] .text-purple-900 { color: #d4b4fb !important; }
 
-/* ─── Marca GDOOR = laranja (26/08) ───────────────────────────────────────────
-   Aplica laranja nos elementos de MARCA/ACAO (botoes primarios, item ativo do menu,
-   links de acao, titulo) sem recolorir os graficos (que usam cor inline no TSX, nao
-   estas classes) — assim o dado continua legivel e a identidade fica laranja. Vale
-   nos dois temas. */
-.bg-blue-600 { background-color: #ea580c !important; }
-.hover\:bg-blue-700:hover { background-color: #c2410c !important; }
-.bg-blue-500 { background-color: #f97316 !important; }        /* barras de progresso (formas de pgto, ranking) */
-.text-blue-600 { color: #ea580c !important; }                /* links de acao ("ver mais", "Usuarios") */
-.hover\:text-blue-800:hover { color: #9a3412 !important; }
-.border-blue-500 { border-color: #f97316 !important; }        /* item ativo da sidebar */
-.focus\:ring-blue-500:focus { --tw-ring-color: #f97316 !important; }
-.gm-brand { color: #f97316; }
-:root[data-theme='dark'] .text-blue-600 { color: #fb923c !important; }
+/* claro: alerta em ocre-amarelo, longe do laranja de acao */
+:root[data-theme='light'] .text-amber-700, :root[data-theme='light'] .text-amber-800, :root[data-theme='light'] .text-amber-900, :root[data-theme='light'] .text-amber-600 { color: #7d5a00 !important; }
+:root[data-theme='light'] .bg-amber-50 { background-color: #f6edc4 !important; }
+:root[data-theme='light'] .bg-amber-100 { background-color: #f0e2a4 !important; }
+
+/* ---- menu lateral e barra superior (escuros nos dois temas) ---- */
+.bg-slate-900 { background-color: var(--gm-menu) !important; }
+.bg-slate-800, .hover\:bg-slate-800:hover { background-color: var(--gm-menu-2) !important; }
+.border-slate-700 { border-color: var(--gm-menu-borda) !important; }
+aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--gm-menu) 220px); box-shadow: 1px 0 0 var(--gm-menu-borda), 12px 0 28px -18px rgba(0,0,0,.8); }
+.gm-nav-ativo {
+  background-image: linear-gradient(180deg, #17404b, #0f2f38);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 0 rgba(0,0,0,.5), 0 8px 14px -10px rgba(0,0,0,.9);
+}
+.gm-nav-ativo svg { color: var(--gm-laranja-claro); }
+/* dentro do menu e da barra superior valem SEMPRE as tintas do tema escuro (senao o tema claro
+   vazava: seletor de empresa creme e texto de rodape sem contraste) */
+:root[data-theme] aside.bg-slate-900, :root[data-theme] header.bg-slate-900 {
+  color-scheme: dark;
+  --gm-cartao: #0e2a31; --gm-cartao-luz: #133641; --gm-sub: #0a2228; --gm-realce: #17404b; --gm-borda: #21505b;
+  --gm-texto: #ecf4ef; --gm-texto-2: #c9dad5; --gm-texto-3: #9db6b2; --gm-texto-4: #93aba8;
+  --gm-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.45), 0 14px 24px -16px rgba(0,0,0,.85);
+}
+
+/* ---- marca e acao = laranja Gdoor (graficos usam cor inline: nao mudam) ---- */
+.bg-blue-600 {
+  background-color: var(--gm-laranja-botao) !important;
+  background-image: linear-gradient(180deg, #c8500a, #a83f06); /* branco por cima: 4,5:1 no topo */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 0 rgba(0,0,0,.35), 0 8px 14px -8px rgba(168,63,6,.7);
+  transition: transform .15s cubic-bezier(.16,1,.3,1), filter .15s;
+}
+.bg-blue-600:hover:not(:disabled) { filter: brightness(1.08); }
+.bg-blue-600:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgba(0,0,0,.3); }
+.hover\:bg-blue-700:hover { background-color: var(--gm-laranja-fundo) !important; }
+.border-blue-600 { border-color: var(--gm-laranja-botao) !important; }
+/* barras de progresso (ranking, formas de pagamento): tinta com hachura de gravura e brilho no topo */
+.bg-blue-500 {
+  background-color: #f08020 !important;
+  background-image: repeating-linear-gradient(115deg, rgba(0,0,0,.20) 0 1px, transparent 1px 4px), linear-gradient(180deg, #ffab52, #e36a0c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+.bg-slate-100.rounded-full { box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+:root[data-theme='light'] .bg-slate-100.rounded-full { box-shadow: inset 0 1px 2px rgba(16,48,45,.2); }
+.text-blue-600 { color: #b84a08 !important; }
+.hover\:text-blue-800:hover { color: #8a3606 !important; }
+:root[data-theme='dark'] .text-blue-600 { color: var(--gm-laranja-claro) !important; }
+:root[data-theme='dark'] .hover\:text-blue-800:hover { color: #ffc27a !important; }
+.border-blue-500 { border-color: var(--gm-laranja) !important; }
+.focus\:ring-blue-500:focus { --tw-ring-color: var(--gm-laranja) !important; }
+.gm-brand { color: var(--gm-laranja); }
+
+/* ---- graficos (Recharts): barras e fatias com bisel; eixos e balao no tema ---- */
+.recharts-bar-rectangle path, .recharts-pie-sector path { filter: url(#gm-relevo); }
+/* cores de fabrica das barras viram tinta com hachura (padroes em components/Guilloche.tsx) */
+.recharts-bar-rectangle path[fill='#3b82f6'] { fill: url(#gm-tinta-azul) #3f7fe0; }
+.recharts-bar-rectangle path[fill='#93c5fd'] { fill: url(#gm-tinta-azul-claro) #6fa2ee; }
+.recharts-bar-rectangle path[fill='#10b981'] { fill: url(#gm-tinta-verde) #12a877; }
+.recharts-bar-rectangle path[fill='#ef4444'] { fill: url(#gm-tinta-vermelho) #e25555; }
+.recharts-bar-rectangle path[fill='#cbd5e1'] { fill: url(#gm-tinta-cinza) #8fa3a8; }
+.recharts-cartesian-axis-tick text, .recharts-legend-item-text, .recharts-pie-label-text { fill: var(--gm-texto-3) !important; color: var(--gm-texto-3) !important; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--gm-borda) !important; }
+.recharts-cartesian-grid line { stroke: var(--gm-borda) !important; stroke-opacity: .6; }
+.recharts-default-tooltip {
+  background-color: var(--gm-cartao-luz) !important; border: 1px solid var(--gm-borda) !important;
+  border-radius: 8px; box-shadow: var(--gm-sombra-alta); color: var(--gm-texto);
+}
+.recharts-tooltip-label, .recharts-tooltip-item { color: var(--gm-texto) !important; }
+.recharts-tooltip-cursor { fill: var(--gm-realce) !important; fill-opacity: .5; }
+
+/* ---- o que o navegador desenha tambem e do painel ---- */
+::selection { background: var(--gm-laranja); color: #1a0d00; }
+:focus-visible { outline: 2px solid var(--gm-laranja); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--gm-borda) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--gm-borda); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+a { text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* anel do indicador principal: no escuro o pastel de fabrica ficava claro demais */
+:root[data-theme='dark'] .gm-kpi-destaque { --tw-ring-color: rgba(124,176,255,.28); }

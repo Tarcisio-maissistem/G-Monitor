@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp } from 'lucide-react'; // v0.2.0: setas desenhadas
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
@@ -95,7 +96,7 @@ export function RevenueYoYChart(): JSX.Element {
               <div className="bg-slate-50 rounded-lg p-3 border">
                 <div className="text-xs uppercase text-slate-500">Variação</div>
                 <div className={`text-lg font-bold mt-1 ${positive ? 'text-emerald-700' : 'text-red-700'}`}>
-                  {positive ? '▲' : '▼'} {Math.abs(totals.growthPct).toFixed(1)}%
+                  {positive ? <TrendingUp size={15} className="inline -mt-0.5" aria-label="subiu" /> : <TrendingDown size={15} className="inline -mt-0.5" aria-label="caiu" />} {Math.abs(totals.growthPct).toFixed(1)}%
                 </div>
               </div>
             </div>

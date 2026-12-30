@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp } from 'lucide-react'; // v0.2.0: setas desenhadas
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -29,7 +30,7 @@ export function SellerRanking({ from, to, storeId }: { from: string; to: string;
       </div>
       {/* legenda fixa (vale no celular, onde nao existe "passar o mouse") */}
       {comparadoCom && rows.length > 0 && (
-        <p className="-mt-3 mb-4 text-[11px] text-slate-400">▲▼ variação em relação a {comparadoCom}</p>
+        <p className="-mt-3 mb-4 text-[11px] text-slate-400"><TrendingUp size={11} className="inline -mt-0.5" aria-hidden /> <TrendingDown size={11} className="inline -mt-0.5" aria-hidden /> variação em relação a {comparadoCom}</p>
       )}
 
       {q.isLoading ? (
@@ -49,7 +50,7 @@ export function SellerRanking({ from, to, storeId }: { from: string; to: string;
                     // ao passar o mouse: periodo comparado + quanto o vendedor tinha vendido nele
                     title={comparadoCom ? `Comparado com ${comparadoCom}: vendeu ${formatBRL(r.totalAnterior)} naquele período` : undefined}
                     className={`text-[11px] shrink-0 ${comparadoCom ? 'cursor-help' : ''} ${r.variacaoPct >= 0 ? 'text-emerald-700' : 'text-red-700'}`}
-                  >{r.variacaoPct >= 0 ? '▲' : '▼'}{Math.abs(r.variacaoPct).toFixed(0)}%</span>
+                  >{r.variacaoPct >= 0 ? <TrendingUp size={12} className="inline -mt-0.5" aria-label="subiu" /> : <TrendingDown size={12} className="inline -mt-0.5" aria-label="caiu" />} {Math.abs(r.variacaoPct).toFixed(0)}%</span>
                 )}
                 <span className="text-slate-800 font-semibold w-24 text-right shrink-0">{formatBRL(r.total)}</span>
               </div>

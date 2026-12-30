@@ -1,3 +1,4 @@
+import { Pencil, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -70,7 +71,7 @@ export function MetaSection(): JSX.Element | null {
     // Sem meta configurada: convite discreto (a configuração fica no cadastro da empresa).
     return (
       <section className="bg-white rounded-xl shadow-sm border p-4 text-sm text-slate-500 flex items-center justify-between gap-3">
-        <span>🎯 Defina a meta mensal de faturamento no cadastro da empresa para acompanhar o progresso aqui.</span>
+        <span><Target size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> Defina a meta mensal de faturamento no cadastro da empresa para acompanhar o progresso aqui.</span>
         {podeEditar && <EditarMeta atual={0} />}
       </section>
     );
@@ -88,7 +89,7 @@ export function MetaSection(): JSX.Element | null {
     <section className="bg-white rounded-xl shadow-sm border p-5 relative overflow-hidden">
       {comemorar && <Fogos />}
       <div className="flex items-center justify-between mb-2 gap-2">
-        <h3 className="font-semibold text-slate-700">🎯 Meta do mês</h3>
+        <h3 className="font-semibold text-slate-700"><Target size={16} className="inline -mt-0.5 shrink-0" aria-hidden /> Meta do mês</h3>
         <div className="flex items-center gap-3">
           <span className={`text-sm font-semibold ${bateu ? 'text-emerald-600' : 'text-slate-600'}`}>
             {formatBRL(m.achieved)} de {formatBRL(m.goal)} ({m.progressPct.toFixed(0)}%)
@@ -104,7 +105,7 @@ export function MetaSection(): JSX.Element | null {
       </div>
       <div className="mt-2 text-sm space-y-1">
         {bateu ? (
-          <div className="text-emerald-700 font-medium">🏆 Meta batida! Tudo daqui pra frente é lucro por cima do planejado.</div>
+          <div className="text-emerald-700 font-medium"><Trophy size={16} className="inline -mt-0.5 shrink-0" aria-hidden /> Meta batida! Tudo daqui pra frente é lucro por cima do planejado.</div>
         ) : (
           <div className="text-slate-600">
             Faltam <strong>{formatBRL(m.remaining)}</strong>
@@ -113,7 +114,7 @@ export function MetaSection(): JSX.Element | null {
         )}
         {comparativo !== null && (
           <div className={comparativo >= 0 ? 'text-emerald-700' : 'text-amber-700'}>
-            {comparativo >= 0 ? '📈' : '📉'} Você está{' '}
+            {comparativo >= 0 ? <TrendingUp size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> : <TrendingDown size={14} className="inline -mt-0.5 shrink-0" aria-hidden />} Você está{' '}
             <strong>{Math.abs(comparativo).toFixed(1)}% {comparativo >= 0 ? 'acima' : 'abaixo'}</strong>{' '}
             do mesmo ponto do mês passado ({formatBRL(prev!.achieved)} até o dia {hoje.getDate()}).
           </div>
@@ -143,7 +144,7 @@ function EditarMeta({ atual }: { atual: number }): JSX.Element {
   if (!aberto) {
     return (
       <button onClick={() => setAberto(true)} className="text-slate-400 hover:text-blue-600 text-sm" title="Editar meta" aria-label="Editar meta">
-        ✎
+        <Pencil size={14} aria-hidden />
       </button>
     );
   }

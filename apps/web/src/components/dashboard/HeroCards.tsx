@@ -3,6 +3,7 @@
 // (mapeamento 25/08). A unica card viva, MetaMensalHeroCard, foi extraida pra arquivo
 // proprio e e o que o Dashboard usa. As 3 abaixo ficam como UI pronta pra quando o
 // backend expuser os dados (Sale hoje/ontem + Payment hoje sao 2 aggregates).
+import { Briefcase, ShoppingCart, TriangleAlert } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useRoute } from '../../lib/router';
@@ -52,7 +53,7 @@ function VendasHojeCard({ data, loading }: { data: TodaySummary | undefined; loa
     <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow p-5 border border-blue-200">
       <div className="flex justify-between items-start">
         <div className="text-xs uppercase text-blue-700 font-semibold">Vendas Hoje</div>
-        <span className="text-2xl">🛒</span>
+        <ShoppingCart size={22} aria-hidden />
       </div>
       <div className="text-3xl font-bold mt-2 text-blue-900">
         {loading ? '...' : formatBRL(v?.total ?? 0)}
@@ -82,7 +83,7 @@ function CaixaHojeCard({ data, loading }: { data: TodaySummary | undefined; load
     <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl shadow p-5 border border-emerald-200">
       <div className="flex justify-between items-start">
         <div className="text-xs uppercase text-emerald-700 font-semibold">Caixa Hoje</div>
-        <span className="text-2xl">💼</span>
+        <Briefcase size={22} aria-hidden />
       </div>
       <div className={`text-3xl font-bold mt-2 ${positivo ? 'text-emerald-900' : 'text-red-900'}`}>
         {loading ? '...' : formatBRL(saldo)}
@@ -117,7 +118,7 @@ function AlertasEstoqueHeroCard({ data, loading }: { data: StockSummary | undefi
     >
       <div className="flex justify-between items-start">
         <div className="text-xs uppercase text-amber-700 font-semibold">Alertas de Estoque</div>
-        <span className="text-2xl">⚠️</span>
+        <TriangleAlert size={22} aria-hidden />
       </div>
       {tudoOk ? (
         <>
@@ -129,9 +130,9 @@ function AlertasEstoqueHeroCard({ data, loading }: { data: StockSummary | undefi
           <div className="text-3xl font-bold mt-2 text-amber-900">{loading ? '...' : total}</div>
           {data && (
             <div className="text-xs text-amber-800 mt-2">
-              <div className="text-red-700 font-medium">🔴 {data.critico} crítico (zerado ou negativo)</div>
-              <div className="text-orange-700">🟠 {data.baixo} baixo (até 50% do ideal)</div>
-              <div className="text-amber-700">🟡 {data.alerta} em alerta</div>
+              <div className="text-red-700 font-medium">{data.critico} crítico (zerado ou negativo)</div>
+              <div className="text-orange-700">{data.baixo} baixo (até 50% do ideal)</div>
+              <div className="text-amber-700">{data.alerta} em alerta</div>
             </div>
           )}
         </>

@@ -1,3 +1,4 @@
+import { Target } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useRoute } from '../../lib/router';
@@ -37,7 +38,7 @@ export function MetaMensalHeroCard({ year, month, className = '' }: MetaMensalHe
     >
       <div className="flex justify-between items-start">
         <div className="text-xs uppercase text-purple-700 font-semibold">Meta Mensal</div>
-        <span className="text-xl sm:text-2xl">🎯</span>
+        <Target size={22} aria-hidden />
       </div>
       {goal.isLoading ? (
         <div className="text-2xl sm:text-3xl font-bold mt-2 text-purple-900">...</div>
@@ -47,7 +48,7 @@ export function MetaMensalHeroCard({ year, month, className = '' }: MetaMensalHe
         <div className="text-lg font-semibold mt-2 text-purple-900">Configurar meta</div>
       ) : (
         <>
-          {atingida && <div className="text-emerald-700 font-bold text-base sm:text-lg mt-1">ATINGIDA! 🎉</div>}
+          {atingida && <div className="text-emerald-700 font-bold text-base sm:text-lg mt-1">ATINGIDA!</div>}
           <div className="text-2xl sm:text-3xl font-bold mt-1 text-purple-900">{d.progressPct.toFixed(0)}%</div>
           {/* Compacto no celular ("R$ 12 mil / R$ 50 mil"); inteiro a partir de sm */}
           <div className="text-xs text-purple-700 mt-1">

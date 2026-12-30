@@ -1,3 +1,4 @@
+import { Hourglass, Info } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -111,7 +112,7 @@ export function DashboardPage(): JSX.Element {
           caixa. O fluxo padrão é PV → converte em NFC-e; isto só sinaliza quantas fugiram dele. */}
       {t && t.nfceSemPv.count > 0 && (
         <div className="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-2.5 rounded-lg text-sm">
-          ℹ {t.nfceSemPv.count} NFC-e emitida{t.nfceSemPv.count > 1 ? 's' : ''} direto no caixa, sem passar pela pré-venda ({formatBRL(t.nfceSemPv.total)}). Está tudo no faturamento e no caixa — apenas fora do fluxo padrão (venda pelo PV e depois NFC-e).
+          <Info size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> {t.nfceSemPv.count} NFC-e emitida{t.nfceSemPv.count > 1 ? 's' : ''} direto no caixa, sem passar pela pré-venda ({formatBRL(t.nfceSemPv.total)}). Está tudo no faturamento e no caixa — apenas fora do fluxo padrão (venda pelo PV e depois NFC-e).
         </div>
       )}
 
@@ -120,7 +121,7 @@ export function DashboardPage(): JSX.Element {
           a loja não vendeu nada (pedido do dono 27/08). */}
       {t && t.vendido.count === 0 && t.dadosAte && t.dadosAte < t.periodo.from && (
         <div className="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-2.5 rounded-lg text-sm">
-          ⏳ Ainda estamos trazendo o histórico desta loja. O sistema já tem vendas até{' '}
+          <Hourglass size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> Ainda estamos trazendo o histórico desta loja. O sistema já tem vendas até{' '}
           <strong>{formatBrDate(t.dadosAte)}</strong> — por isso o período escolhido aparece zerado.
           Não é que a loja não vendeu: o dado ainda não chegou.
         </div>
@@ -157,7 +158,7 @@ export function DashboardPage(): JSX.Element {
       {t && (
         <KpiRow cols={2}>
           <KpiCard
-            label="Hoje × ontem" info="Vendido hoje comparado com o dia de ontem. A porcentagem já vem calculada: ▲ vendeu mais, ▼ vendeu menos. Não depende do filtro de datas."
+            label="Hoje × ontem" info="Vendido hoje comparado com o dia de ontem. A porcentagem já vem calculada: com + vendeu mais, com − vendeu menos. Não depende do filtro de datas."
             value={v('sales', formatCompactBRL(t.hojeOntem.hoje.total))}
             tone={falta('sales') || t.hojeOntem.variacaoPct == null ? 'default' : t.hojeOntem.variacaoPct >= 0 ? 'emerald' : 'red'}
             compact
@@ -165,7 +166,7 @@ export function DashboardPage(): JSX.Element {
               falta('sales') ? SEM_DADO_SUB
                 : t.hojeOntem.variacaoPct == null
                 ? `${formatInt(t.hojeOntem.hoje.count)} vendas hoje · ontem sem venda`
-                : `${t.hojeOntem.variacaoPct >= 0 ? '▲' : '▼'} ${Math.abs(t.hojeOntem.variacaoPct).toFixed(1)}% vs ontem (${formatBRL(t.hojeOntem.ontem.total)})`
+                : `${t.hojeOntem.variacaoPct >= 0 ? '+' : '−'}${Math.abs(t.hojeOntem.variacaoPct).toFixed(1)}% vs ontem (${formatBRL(t.hojeOntem.ontem.total)})`
             }
           />
           <KpiCard

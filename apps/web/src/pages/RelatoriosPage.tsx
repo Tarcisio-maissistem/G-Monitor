@@ -1,3 +1,4 @@
+import { Banknote, CalendarDays, ChartColumn, Scale, TrendingDown, TrendingUp, Trophy } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
@@ -9,12 +10,12 @@ type Tab = 'abc' | 'comparativo' | 'weekday' | 'margem' | 'operadores';
 export function RelatoriosPage(): JSX.Element {
   const [tab, setTab] = useState<Tab>('abc');
 
-  const tabs: Array<{ id: Tab; label: string; icon: string }> = [
-    { id: 'abc', label: 'Curva ABC', icon: '📊' },
-    { id: 'comparativo', label: 'Comparativo', icon: '⚖️' },
-    { id: 'weekday', label: 'Dia da semana', icon: '📅' },
-    { id: 'margem', label: 'Margem por produto', icon: '💵' },
-    { id: 'operadores', label: 'Ranking operadores', icon: '🏆' },
+  const tabs: Array<{ id: Tab; label: string; icon: JSX.Element }> = [
+    { id: 'abc', label: 'Curva ABC', icon: <ChartColumn size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+    { id: 'comparativo', label: 'Comparativo', icon: <Scale size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+    { id: 'weekday', label: 'Dia da semana', icon: <CalendarDays size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+    { id: 'margem', label: 'Margem por produto', icon: <Banknote size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+    { id: 'operadores', label: 'Ranking operadores', icon: <Trophy size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
   ];
 
   return (
@@ -193,7 +194,7 @@ function CmpCard({ label, current, previous, growth }: { label: string; current:
       <div className="text-2xl font-bold mt-1">{current}</div>
       <div className="text-xs text-slate-500 mt-1">Anterior: {previous}</div>
       <div className={`text-sm font-medium mt-2 ${color}`}>
-        {up ? '▲' : growth < 0 ? '▼' : '−'} {growth >= 0 ? '+' : ''}
+        {up ? <TrendingUp size={12} className="inline -mt-0.5" aria-label="subiu" /> : growth < 0 ? <TrendingDown size={12} className="inline -mt-0.5" aria-label="caiu" /> : '−'} {growth >= 0 ? '+' : ''}
         {growth.toFixed(1)}%
       </div>
     </div>

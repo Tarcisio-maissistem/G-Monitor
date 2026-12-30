@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import { create } from 'zustand';
 import { useEffect } from 'react';
 
@@ -52,8 +53,8 @@ function Toast({ item, onClose }: { item: ToastItem; onClose(): void }): JSX.Ele
   return (
     <div className={`${colors[item.type]} px-4 py-3 rounded shadow-lg text-sm flex items-start gap-3 animate-slideIn`}>
       <span className="flex-1">{item.message}</span>
-      <button onClick={onClose} className="text-white/80 hover:text-white">
-        ✕
+      <button onClick={onClose} className="text-white/80 hover:text-white" aria-label="Fechar aviso">
+        <X size={16} aria-hidden />
       </button>
     </div>
   );

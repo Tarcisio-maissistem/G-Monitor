@@ -1,3 +1,4 @@
+import { CircleX, Info, TriangleAlert } from 'lucide-react'; // v0.2.0: icones desenhados no lugar de emoji
 import type { CashflowQuality, DreLine, FreshnessMeta } from '../../lib/reports';
 import { TABELA_LABEL } from '../../lib/reports';
 
@@ -65,10 +66,10 @@ export function dreLinesToItems(lines: DreLine[] | null | undefined): QualityIte
   return out;
 }
 
-const KIND_STYLE: Record<QualityKind, { box: string; icon: string }> = {
-  error: { box: 'bg-red-50 border-red-300 text-red-800', icon: '⛔' },
-  warn: { box: 'bg-amber-50 border-amber-300 text-amber-900', icon: '⚠' },
-  info: { box: 'bg-slate-50 border-slate-200 text-slate-700', icon: 'ℹ' },
+const KIND_STYLE: Record<QualityKind, { box: string; icon: JSX.Element }> = {
+  error: { box: 'bg-red-50 border-red-300 text-red-800', icon: <CircleX size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+  warn: { box: 'bg-amber-50 border-amber-300 text-amber-900', icon: <TriangleAlert size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
+  info: { box: 'bg-slate-50 border-slate-200 text-slate-700', icon: <Info size={14} className="inline -mt-0.5 shrink-0" aria-hidden /> },
 };
 
 // UM banner por tela (substitui os 2 banners soltos do Dashboard). A cor e a do aviso mais
