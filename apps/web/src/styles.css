@@ -234,6 +234,11 @@ aside.bg-slate-900 { background-image: linear-gradient(180deg, #082029 0, var(--
 .recharts-bar-rectangle path[fill='#10b981'] { fill: url(#gm-tinta-verde) #12a877; }
 .recharts-bar-rectangle path[fill='#ef4444'] { fill: url(#gm-tinta-vermelho) #e25555; }
 .recharts-bar-rectangle path[fill='#cbd5e1'] { fill: url(#gm-tinta-cinza) #8fa3a8; }
+/* v0.2.4: comparacao entre anos — ano atual em laranja (chamativo), ano passado em cinza liso e apagado */
+.recharts-bar-rectangle path[fill='#ff8a00'] { fill: url(#gm-tinta-laranja) #f08a1c; }
+.recharts-bar-rectangle path[fill='#94a3b8'] { fill: #7d8f94; fill-opacity: .55; filter: none; }
+.gm-rotulo-var { font-size: 11px; font-weight: 700; }
+@media (max-width: 640px) { .gm-yoy-muitos .gm-rotulo-var { font-size: 8px; } }
 .recharts-cartesian-axis-tick text, .recharts-legend-item-text, .recharts-pie-label-text { fill: var(--gm-texto-3) !important; color: var(--gm-texto-3) !important; }
 .recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--gm-borda) !important; }
 .recharts-cartesian-grid line { stroke: var(--gm-borda) !important; stroke-opacity: .6; }

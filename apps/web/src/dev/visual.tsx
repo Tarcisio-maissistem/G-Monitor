@@ -13,6 +13,8 @@ import { KpiCard, KpiRow } from '../components/ui/KpiCard';
 import { DateRangeFilter } from '../components/ui/DateRangeFilter';
 import { WeekdayChart } from '../components/dashboard/WeekdayChart';
 import { SellerRanking } from '../components/dashboard/SellerRanking';
+import { RevenueYoYChart } from '../components/dashboard/RevenueYoYChart';
+import { QuemCobrarPrimeiro } from '../components/dashboard/FinancialPosition';
 import { PaymentMethodsChart } from '../components/dashboard/PaymentMethodsChart';
 import { DocumentosComparativo } from '../components/dashboard/DocumentosComparativo';
 import { formatBRL } from '../lib/masks';
@@ -28,6 +30,9 @@ const totalV = vendedores.reduce((s, v) => s + v[2], 0);
 const respostas: Record<string, unknown> = {
   'sales-by-weekday': { data: dias.map((label, dia) => ({ dia, label, diasObservados: 4, totalQtd: 300, totalRevenue: medias[dia]! * 4, mediaQtdPorDia: 75, mediaRevenuePorDia: medias[dia]! })) },
   'seller-ranking': { cobertura: 0.92, periodoAnterior: { from: '2026-10-02', to: '2026-10-31' }, data: vendedores.map(([seller, vendas, total, variacaoPct]) => ({ seller, vendas, total, ticket: total / vendas, pct: total / totalV, variacaoPct, totalAnterior: total / (1 + variacaoPct / 100) })) },
+  // v0.2.4: comparacao entre anos (12 meses; ultimo sem base) e devedores — tudo ficticio
+  'revenue-comparison': { data: { granularity: 'annual', buckets: ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'].map((label, i) => ({ label, previous: i === 11 ? 0 : 60000 + i * 4000, current: 52000 + ((i * 37) % 11) * 6000 })), totals: { current: 980000, previous: 910000, growthPct: 7.7 } } },
+  'financial-position': { inadimplentes: [{ nome: 'Cliente Exemplo 1', titulos: 3, diasAtrasoMaior: 74, saldo: 4820.5 }, { nome: 'Cliente Exemplo 2', titulos: 1, diasAtrasoMaior: 31, saldo: 1290 }] },
   notifications: { list: [], unread: 0 },
   tenants: { tenants: [] },
   'tenant-access': { accesses: [] },
@@ -50,7 +55,7 @@ function Prova(): JSX.Element {
         <PageHeader title="Dashboard" subtitle="Novembro de 2026 — dados fictícios de demonstração" actions={<button className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Copiar resumo</button>} />
         <DateRangeFilter value={range} onChange={setRange} />
         <KpiRow cols={4}>
-          <KpiCard label="Vendido" value={formatBRL(1184159.19)} sub="8.736 vendas" highlight info="Total vendido no período." />
+          <KpiCard periodo="01/11 a 30/11/2026" label="Vendido" value={formatBRL(1184159.19)} sub="8.736 vendas" highlight info="Total vendido no período." />
           <KpiCard label="Recebido em caixa" value={formatBRL(896400.0)} tone="emerald" sub="dinheiro, PIX e cartão" />
           <KpiCard label="Contas pagas" value={formatBRL(402118.75)} tone="red" sub="61 contas" />
           <KpiCard label="A receber vencido" value={formatBRL(38240.1)} tone="amber" sub="17 clientes" />
@@ -68,12 +73,13 @@ function Prova(): JSX.Element {
           <KpiCard label="Negativo" value={formatBRL(-1234567.89)} tone="red" compact />
         </KpiRow>
         <KpiRow cols={5}>
-          <KpiCard label="Ticket médio" value={formatBRL(135.55)} compact />
+          <KpiCard periodo="01/11 a 30/11/2026" label="Ticket médio" value={formatBRL(135.55)} compact />
           <KpiCard label="Canceladas" value="81" compact />
           <KpiCard label="Dias trabalhados" value="29" compact />
           <KpiCard label="Média diária" value={formatBRL(40833.07)} compact />
           <KpiCard label="Clientes únicos" value="1.204" compact />
         </KpiRow>
+        <RevenueYoYChart />
         <div className="grid gap-4 lg:grid-cols-2">
           <WeekdayChart from={range.from} to={range.to} />
           <SellerRanking from={range.from} to={range.to} />
@@ -97,6 +103,7 @@ function Prova(): JSX.Element {
             </table>
           </section>
         </div>
+        <QuemCobrarPrimeiro from={range.from} to={range.to} />
       </PageContainer>
     </AppShell>
   );

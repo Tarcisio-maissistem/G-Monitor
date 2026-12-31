@@ -1,3 +1,5 @@
+import { PeriodoTag } from '../ui/PeriodoTag';
+import { periodoCurto } from '../../lib/period';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { api } from '../../lib/api';
@@ -19,7 +21,7 @@ export function WeekdayChart({ from, to }: { from: string; to: string }): JSX.El
   return (
     <section className="bg-white rounded-xl shadow-sm border p-5 flex flex-col">
       <div className="mb-4">
-        <h3 className="font-semibold text-slate-700">Dia da Semana</h3>
+        <div className="flex items-baseline justify-between gap-2 flex-wrap"><h3 className="font-semibold text-slate-700">Dia da Semana</h3><PeriodoTag texto={periodoCurto({ from, to })} /></div>
         <p className="text-xs text-slate-500">
           {melhor && melhor.totalQtd > 0 ? `Melhor dia: ${melhor.label} (média ${formatBRL(melhor.mediaRevenuePorDia)}/dia)` : 'Média de faturamento por dia da semana'}
         </p>

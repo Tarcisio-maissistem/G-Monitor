@@ -1,3 +1,4 @@
+import { PeriodoTag } from '../ui/PeriodoTag';
 // v0.2.2 (30/12/2026) — comparativo de documentos emitidos no periodo: NFC-e x NF-e x pre-venda.
 // Pedido do dono: ficar ao lado de "Formas de Pagamento". Barras (e nao pizza) de proposito:
 // os tres NAO sao fatias de um total — a NFC-e feita de um PV e a NF-e copia repetem a mesma venda.
@@ -15,12 +16,12 @@ const LINHAS: Array<{ key: keyof DocumentosProps; label: string; unidade: string
   { key: 'nfe', label: 'NF-e', unidade: 'notas', fill: '#cbd5e1', ponto: '#8fa3a8' },
 ];
 
-export function DocumentosComparativo({ docs }: { docs: DocumentosProps }): JSX.Element {
+export function DocumentosComparativo({ docs, periodo }: { docs: DocumentosProps; periodo?: string }): JSX.Element {
   const maior = Math.max(docs.pv.total, docs.nfce.total, docs.nfe.total);
   const data = LINHAS.map((l) => ({ ...l, total: docs[l.key].total }));
   return (
     <section className="bg-white rounded-xl shadow-sm border p-5 min-w-0">
-      <h3 className="font-semibold text-slate-700">Documentos emitidos</h3>
+      <div className="flex items-baseline justify-between gap-2 flex-wrap"><h3 className="font-semibold text-slate-700">Documentos emitidos</h3>{periodo && <PeriodoTag texto={periodo} />}</div>
       <p className="text-xs text-slate-500 mb-4">Sem os cancelados. Os valores não se somam: a NFC-e de uma pré-venda repete a mesma venda.</p>
       {maior <= 0 ? (
         <div className="h-64 flex items-center justify-center text-slate-400 text-sm">Sem documentos no período.</div>

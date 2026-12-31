@@ -1,3 +1,5 @@
+import { PeriodoTag } from '../ui/PeriodoTag';
+import { periodoCurto } from '../../lib/period';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, LabelList } from 'recharts';
 import { api } from '../../lib/api';
@@ -31,6 +33,7 @@ export function EntradasSaidasChart({ from, to }: { from: string; to: string }):
         <div>
           <h3 className="font-semibold text-slate-700">Entradas × Saídas do período</h3>
           <p className="text-xs text-slate-500">Tudo que entrou no caixa contra tudo que saiu em pagamentos.</p>
+          <PeriodoTag texto={periodoCurto({ from, to })} className="mt-0.5" />
         </div>
         {t && (
           <div className="text-right shrink-0">

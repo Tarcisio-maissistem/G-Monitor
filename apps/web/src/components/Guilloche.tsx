@@ -59,8 +59,8 @@ export function Guilloche({ variante = 'roseta', className = '' }: { variante?: 
 // Filtro de relevo (bisel) usado pelas barras e fatias dos graficos via CSS (styles.css:
 // filter: url(#gm-relevo)). So iluminacao especular — sem feImage/feTile, que o Safari do
 // iPhone trata mal. Renderizado uma vez no AppShell.
-// [id, cor da tinta] — azul = total, verde = entrada, vermelho = saida, cinza = periodo anterior
-const TINTAS: Array<[string, string]> = [['azul', '#3f7fe0'], ['azul-claro', '#6fa2ee'], ['verde', '#12a877'], ['vermelho', '#e25555'], ['cinza', '#8fa3a8']];
+// [id, cor da tinta] — azul = total, verde = entrada, vermelho = saida, cinza = periodo anterior, laranja = ano atual na comparacao entre anos (v0.2.4)
+const TINTAS: Array<[string, string]> = [['azul', '#3f7fe0'], ['azul-claro', '#6fa2ee'], ['verde', '#12a877'], ['vermelho', '#e25555'], ['cinza', '#8fa3a8'], ['laranja', '#f08a1c']];
 
 export function RelevoDefs(): JSX.Element {
   return (

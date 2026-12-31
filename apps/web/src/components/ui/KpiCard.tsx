@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Guilloche } from '../Guilloche';
-import { Info } from 'lucide-react';
+import { CalendarDays, Info } from 'lucide-react';
 
 export type KpiTone = 'default' | 'blue' | 'emerald' | 'red' | 'amber' | 'slate';
 
@@ -17,6 +17,8 @@ export interface KpiCardProps {
   // Texto do ⓘ (pedido do dono 26/08): explica em 1-2 frases o que o numero significa e de
   // onde vem. Abre por toque (celular nao tem hover) e fecha ao tocar fora.
   info?: string;
+  // v0.2.4 (pedido do dono 31/12): periodo que o numero cobre ("01/12 a 31/12/2026", "hoje")
+  periodo?: string | undefined;
   onClick?: () => void;
   className?: string;
 }
@@ -71,7 +73,7 @@ function InfoHint({ text }: { text: string }): JSX.Element {
 // Unifica as 6 variantes de KPI que existiam (Kpi x9, KpiCard accent, KpiCard subtext,
 // KpiCard highlight, Card/CmpCard, SummaryChip): bg-white rounded shadow / label xs
 // uppercase / valor bold. Mobile-first: text-xl em 375px, text-2xl a partir de sm.
-export function KpiCard({ label, value, tone = 'default', sub, highlight, compact, badge, info, onClick, className = '' }: KpiCardProps): JSX.Element {
+export function KpiCard({ label, value, tone = 'default', sub, highlight, compact, badge, info, periodo, onClick, className = '' }: KpiCardProps): JSX.Element {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -97,6 +99,8 @@ export function KpiCard({ label, value, tone = 'default', sub, highlight, compac
         {value}
       </div>
       {sub && <div className="relative text-xs text-slate-500 mt-0.5 truncate">{sub}</div>}
+      {/* v0.2.4: de que data e o numero — some a duvida "isso e de hoje ou do mes?" */}
+      {periodo && <div className="relative text-[10px] sm:text-[11px] text-slate-400 mt-1 truncate"><CalendarDays size={10} className="inline -mt-0.5 mr-1" aria-hidden />{periodo}</div>}
     </Tag>
   );
 }
