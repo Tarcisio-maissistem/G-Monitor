@@ -97,6 +97,15 @@ export function periodLabel(range: DateRange): string {
   return `${fromStr} a ${dd(td)}/${dd(tm + 1)}/${ty}`;
 }
 
+// v0.2.4: rotulo do periodo mostrado nos cartoes ("31/12/2026" quando e um dia so).
+export function periodoCurto(range: DateRange): string {
+  if (range.from === range.to) {
+    const [y, m, d] = splitIso(range.from);
+    return `${String(d).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
+  }
+  return periodLabel(range);
+}
+
 // Nome do mes por extenso ("agosto de 2026") pra titulos de resumo mensal.
 export function monthLabel(now: Date = new Date()): string {
   return now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });

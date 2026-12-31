@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { formatBRL, formatBrDate, formatCompactBRL, formatInt } from '../lib/masks';
-import { currentMonthRange, monthLabel, type DateRange } from '../lib/period';
+import { currentMonthRange, monthLabel, periodoCurto, todayIso, type DateRange } from '../lib/period';
 import type { DashTodayResponse } from '../lib/reports';
 import { semDado, SEM_DADO, SEM_DADO_SUB } from '../lib/reports';
 import { buildWhatsAppResumo } from '../lib/whatsapp';
 import {
-  PageContainer, PageHeader, KpiRow, KpiCard, QueryState, CopyWhatsAppButton, DateRangeFilter,
+  PageContainer, PageHeader, KpiRow, KpiCard, QueryState, CopyWhatsAppButton, DateRangeFilter, PeriodoTag,
 } from '../components/ui';
 import { AgentStatus } from '../components/dashboard/AgentStatus';
 import { MetaSection } from '../components/dashboard/MetaSection';
@@ -17,7 +17,7 @@ import { PaymentMethodsChart } from '../components/dashboard/PaymentMethodsChart
 import { DocumentosComparativo } from '../components/dashboard/DocumentosComparativo';
 import { PeakHoursChart } from '../components/dashboard/PeakHoursChart';
 import { SellerRanking } from '../components/dashboard/SellerRanking';
-import { FinancialPosition } from '../components/dashboard/FinancialPosition';
+import { FinancialPosition, QuemCobrarPrimeiro } from '../components/dashboard/FinancialPosition';
 import { WeekdayChart } from '../components/dashboard/WeekdayChart';
 import { Inadimplencia } from '../components/dashboard/Inadimplencia';
 import { EntradasSaidasChart } from '../components/dashboard/EntradasSaidasChart';
@@ -68,6 +68,9 @@ export function DashboardPage(): JSX.Element {
   const ehMesAtual = padrao.from === from && padrao.to === to;
   // rótulo do período: "agosto/2026" quando é o mês atual, senão "01/08 a 15/08"
   const mesLabel = ehMesAtual ? monthLabel() : `${formatBrDate(from)} a ${formatBrDate(to)}`;
+
+  // v0.2.4: periodo analisado, mostrado em cada cartao (pedido do dono 31/12)
+  const per = periodoCurto(range);
 
   const today = useQuery({ queryKey: ['dash-today', from, to], queryFn: () => api<DashTodayResponse>(`/api/reports/dashboard/today?${qs}`) });
   const summary = useQuery({ queryKey: ['sales-summary', from, to], queryFn: () => api<SalesSummary>(`/api/reports/sales-summary?${qs}`) });
@@ -125,7 +128,7 @@ export function DashboardPage(): JSX.Element {
       {/* Totais do período — o que o dono pediu em primeiro plano */}
       <QueryState query={today}>
         <KpiRow cols={4}>
-          <KpiCard
+          <KpiCard periodo={per}
             label="Vendido"
             info="Tudo que a loja vendeu no período: pré-vendas e notas fiscais (NF-e). A NFC-e gerada a partir de uma pré-venda não conta de novo. Não é o que entrou no caixa — veja ‘Recebido em caixa’."
             value={v('sales', formatCompactBRL(t?.vendido.total ?? 0))}
@@ -138,9 +141,9 @@ export function DashboardPage(): JSX.Element {
                 : `${formatInt(t?.vendido.count ?? 0)} vendas · ${formatBRL(t?.vendido.total ?? 0)}`
             }
           />
-          <KpiCard label="Recebido em caixa" info="Dinheiro que de fato entrou no caixa no período (dinheiro, PIX, cartão e recebimentos). Venda a prazo/fiado só entra aqui quando o cliente paga." value={v('payments', formatCompactBRL(t?.recebidoCaixa.total ?? 0))} tone="emerald" sub={sub('payments', formatBRL(t?.recebidoCaixa.total ?? 0))} />
-          <KpiCard label="Contas recebidas" info="Contas a receber que foram baixadas (pagas pelo cliente) dentro do período, somando o valor recebido." value={v('receivables', formatCompactBRL(t?.contasRecebidas.total ?? 0))} tone="emerald" sub={sub('receivables', `${formatInt(t?.contasRecebidas.count ?? 0)} baixas`)} />
-          <KpiCard label="Contas pagas" info="Contas a pagar que foram baixadas (pagas a fornecedores e despesas) dentro do período." value={v('payables', formatCompactBRL(t?.contasPagas.total ?? 0))} tone="red" sub={sub('payables', `${formatInt(t?.contasPagas.count ?? 0)} baixas`)} />
+          <KpiCard periodo={per} label="Recebido em caixa" info="Dinheiro que de fato entrou no caixa no período (dinheiro, PIX, cartão e recebimentos). Venda a prazo/fiado só entra aqui quando o cliente paga." value={v('payments', formatCompactBRL(t?.recebidoCaixa.total ?? 0))} tone="emerald" sub={sub('payments', formatBRL(t?.recebidoCaixa.total ?? 0))} />
+          <KpiCard periodo={per} label="Contas recebidas" info="Contas a receber que foram baixadas (pagas pelo cliente) dentro do período, somando o valor recebido." value={v('receivables', formatCompactBRL(t?.contasRecebidas.total ?? 0))} tone="emerald" sub={sub('receivables', `${formatInt(t?.contasRecebidas.count ?? 0)} baixas`)} />
+          <KpiCard periodo={per} label="Contas pagas" info="Contas a pagar que foram baixadas (pagas a fornecedores e despesas) dentro do período." value={v('payables', formatCompactBRL(t?.contasPagas.total ?? 0))} tone="red" sub={sub('payables', `${formatInt(t?.contasPagas.count ?? 0)} baixas`)} />
         </KpiRow>
       </QueryState>
 
@@ -148,11 +151,11 @@ export function DashboardPage(): JSX.Element {
           documento, nao parcelas do faturamento (NFC-e de PV e NF-e copia repetem a mesma venda). */}
       {t?.documentos && !falta('sales') && (
         <KpiRow cols={3}>
-          <KpiCard label="NFC-e" info="Cupons fiscais (NFC-e) emitidos no período, sem os cancelados. A NFC-e gerada a partir de uma pré-venda repete a mesma venda — por isso este valor não se soma ao das pré-vendas."
+          <KpiCard periodo={per} label="NFC-e" info="Cupons fiscais (NFC-e) emitidos no período, sem os cancelados. A NFC-e gerada a partir de uma pré-venda repete a mesma venda — por isso este valor não se soma ao das pré-vendas."
             value={formatBRL(t.documentos.nfce.total)} sub={`${formatInt(t.documentos.nfce.count)} cupons`} compact />
-          <KpiCard label="NF-e" info="Notas fiscais modelo 55 emitidas no período, sem as canceladas. As que só repetem vendas de balcão já contadas aparecem como ‘cópias’ e ficam fora do faturamento."
+          <KpiCard periodo={per} label="NF-e" info="Notas fiscais modelo 55 emitidas no período, sem as canceladas. As que só repetem vendas de balcão já contadas aparecem como ‘cópias’ e ficam fora do faturamento."
             value={formatBRL(t.documentos.nfe.total)} sub={`${formatInt(t.documentos.nfe.count)} notas${t.documentos.nfe.copias > 0 ? ` · ${formatInt(t.documentos.nfe.copias)} cópias` : ''}`} compact />
-          <KpiCard label="Pré-vendas (PV)" info="Vendas de balcão registradas como pré-venda no período, sem as canceladas."
+          <KpiCard periodo={per} label="Pré-vendas (PV)" info="Vendas de balcão registradas como pré-venda no período, sem as canceladas."
             value={formatBRL(t.documentos.pv.total)} sub={`${formatInt(t.documentos.pv.count)} pré-vendas`} compact />
         </KpiRow>
       )}
@@ -165,7 +168,7 @@ export function DashboardPage(): JSX.Element {
           calculada, e o caixa em duas verdades — contábil (registrado) × físico (contado). */}
       {t && (
         <KpiRow cols={2}>
-          <KpiCard
+          <KpiCard periodo={`hoje, ${formatBrDate(todayIso())}`}
             label="Hoje × ontem" info="Vendido hoje comparado com o dia de ontem. A porcentagem já vem calculada: com + vendeu mais, com − vendeu menos. Não depende do filtro de datas."
             value={v('sales', formatCompactBRL(t.hojeOntem.hoje.total))}
             tone={falta('sales') || t.hojeOntem.variacaoPct == null ? 'default' : t.hojeOntem.variacaoPct >= 0 ? 'emerald' : 'red'}
@@ -177,7 +180,7 @@ export function DashboardPage(): JSX.Element {
                 : `${t.hojeOntem.variacaoPct >= 0 ? '+' : '−'}${Math.abs(t.hojeOntem.variacaoPct).toFixed(1)}% vs ontem (${formatBRL(t.hojeOntem.ontem.total)})`
             }
           />
-          <KpiCard
+          <KpiCard periodo={per}
             label="Caixa físico (contado)" info="O que o operador CONTOU ao fechar o caixa, somado no período. ‘Quebra’ é a diferença para o que o sistema esperava: negativa = faltou, positiva = sobrou. A quebra nunca altera o faturamento."
             value={falta('cashClosings') || t.caixaFisico.indisponivel ? SEM_DADO : formatCompactBRL(t.caixaFisico.contado)}
             tone={t.caixaFisico.indisponivel || t.caixaFisico.fechamentos === 0 ? 'default' : Math.abs(t.caixaFisico.quebra) < 0.005 ? 'emerald' : t.caixaFisico.quebra < 0 ? 'red' : 'amber'}
@@ -199,11 +202,11 @@ export function DashboardPage(): JSX.Element {
           derruba a média, como no relatório antigo). */}
       {s && s.quantity > 0 && t && (
         <KpiRow cols={5}>
-          <KpiCard label="Ticket médio" info="Valor médio por venda no período (vendido ÷ quantidade de vendas)." value={formatBRL(s.ticket)} compact />
-          <KpiCard label="Canceladas" info="Vendas canceladas no período (quantidade e valor). Não entram no faturamento." value={v('sales', formatInt(t.canceladas.count))} tone={!falta('sales') && t.canceladas.count > 0 ? 'red' : 'default'} compact sub={sub('sales', t.canceladas.count > 0 ? formatBRL(t.canceladas.total) : 'nenhuma')} />
-          <KpiCard label="Dias trabalhados" info="Dias do período em que houve pelo menos uma venda. Feriado ou dia fechado não conta." value={formatInt(t.diasTrabalhados)} compact />
-          <KpiCard label="Média diária" info="Vendido no período dividido pelos dias trabalhados — mostra o ritmo real da loja sem o feriado derrubar a média." value={formatCompactBRL(t.mediaDiaria)} compact sub={formatBRL(t.mediaDiaria)} />
-          <KpiCard label="Clientes únicos" info="Quantos clientes diferentes (identificados na venda) compraram no período. Venda sem cliente informado não conta." value={formatInt(s.uniqueCustomers)} compact />
+          <KpiCard periodo={per} label="Ticket médio" info="Valor médio por venda no período (vendido ÷ quantidade de vendas)." value={formatBRL(s.ticket)} compact />
+          <KpiCard periodo={per} label="Canceladas" info="Vendas canceladas no período (quantidade e valor). Não entram no faturamento." value={v('sales', formatInt(t.canceladas.count))} tone={!falta('sales') && t.canceladas.count > 0 ? 'red' : 'default'} compact sub={sub('sales', t.canceladas.count > 0 ? formatBRL(t.canceladas.total) : 'nenhuma')} />
+          <KpiCard periodo={per} label="Dias trabalhados" info="Dias do período em que houve pelo menos uma venda. Feriado ou dia fechado não conta." value={formatInt(t.diasTrabalhados)} compact />
+          <KpiCard periodo={per} label="Média diária" info="Vendido no período dividido pelos dias trabalhados — mostra o ritmo real da loja sem o feriado derrubar a média." value={formatCompactBRL(t.mediaDiaria)} compact sub={formatBRL(t.mediaDiaria)} />
+          <KpiCard periodo={per} label="Clientes únicos" info="Quantos clientes diferentes (identificados na venda) compraram no período. Venda sem cliente informado não conta." value={formatInt(s.uniqueCustomers)} compact />
         </KpiRow>
       )}
 
@@ -231,7 +234,7 @@ export function DashboardPage(): JSX.Element {
       {/* Formas de pagamento: lista colorida por forma + pizza (agregado por forma canônica,
           cada barra com sua cor — pedido do dono 26/08). */}
       <section className="bg-white rounded-xl shadow-sm border p-5 min-w-0">
-        <h3 className="font-semibold text-slate-700">Formas de Pagamento</h3>
+        <div className="flex items-baseline justify-between gap-2 flex-wrap"><h3 className="font-semibold text-slate-700">Formas de Pagamento</h3><PeriodoTag texto={per} /></div>
         {/* v0.2.3: so pagamentos de pre-venda (decisao do dono 30/12) */}
         <p className="text-xs text-slate-500 mb-4">Pagamentos das pré-vendas (PV). Não inclui NFC-e direta, NF-e nem recebimento de contas.</p>
         <QueryState query={payments} empty={payments.data && payments.data.data.byKind.length === 0 ? `Nenhum pagamento em ${mesLabel}.` : undefined}>
@@ -262,13 +265,13 @@ export function DashboardPage(): JSX.Element {
         </QueryState>
       </section>
       </>)}
-      {t?.documentos && !falta('sales') && <DocumentosComparativo docs={t.documentos} />}
+      {t?.documentos && !falta('sales') && <DocumentosComparativo docs={t.documentos} periodo={per} />}
       </div>
 
       {falta('saleItems') ? <SemDadoBox titulo="Curva ABC — Top 20 Produtos" tabela="itens de venda" /> : (<>
       {/* Curva ABC */}
       <section className="bg-white rounded-xl shadow-sm border p-5">
-        <h3 className="font-semibold text-slate-700 mb-4">Curva ABC — Top 20 Produtos</h3>
+        <div className="flex items-baseline justify-between gap-2 flex-wrap mb-4"><h3 className="font-semibold text-slate-700">Curva ABC — Top 20 Produtos</h3><PeriodoTag texto={per} /></div>
         <QueryState query={abc} empty={abc.data && abc.data.data.rows.length === 0 ? `Nenhuma venda em ${mesLabel}.` : undefined}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -299,6 +302,9 @@ export function DashboardPage(): JSX.Element {
         </QueryState>
       </section>
       </>)}
+
+      {/* v0.2.4: "Quem cobrar primeiro" passou para o FIM da tela (pedido do dono 31/12) */}
+      {!falta('receivables') && !falta('payables') && <QuemCobrarPrimeiro from={from} to={to} />}
     </PageContainer>
   );
 }
